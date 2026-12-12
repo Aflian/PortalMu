@@ -14,7 +14,11 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call([RoleSeeder::class, OrtomSeeder::class]);
+        $this->call([RoleSeeder::class, OrtomSeeder::class, PermissionSeeder::class]);
+
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
 
         User::query()->updateOrCreate(
             ['email' => 'superadmin@example.com'],

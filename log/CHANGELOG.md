@@ -24,6 +24,21 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-12 — Auth, RBAC, & Manajemen Pengguna (Fase 1 selesai)
+- **Konteks:** Lanjutkan implementasi Fase 1 Fondasi per PRD.md.
+- **Perubahan:**
+  - Auth email/NBM dengan rate limit, password reset (AuthController).
+  - Middleware `EnsureOrtomIsolation`, `EnsureUserHasPermission`, `EnsureUserIsActive`.
+  - Permission RBAC 21 key Bahasa Indonesia, cache `rbac:role:{id}:perms` TTL 1 menit, `Role::cachedPermissions`, `User::hasPermission`.
+  - Self-registration dengan pending approval (`apply`), validasi Ortom aktif.
+  - Admin user management: `UserManagementController` (index, store, update, processApplication) dengan isolasi Ortom, permission `pengguna.kelola`.
+  - UI Login modal 2 tab (Masuk / Ajukan Akun) per `DESIGN.md` §5.1.
+  - Seeder aman: hanya di env `local`/`testing`, seeded password lemah dibatasi.
+  - Model `User`: hapus `application_status`/`application_note` dari Fillable.
+  - Test coverage: `tests/Feature/AuthTest.php` (20 tes, isolasi lintas Ortom, permission, rate limit).
+- **Terdampak:** AuthController, UserManagementController, 3 middleware, routes/web.php, Permission/Role/User models, migrasi/seeders, views auth & manage, tests/Feature/AuthTest.php, docs/team/05-security.md.
+- **Verifikasi:** `composer run lint:check`, `composer run types:check`, `php artisan test` (20/20, 39 assertions), isolasi lintas Ortom 403, same-Ortom 200, super-admin bypass, permission matrix benar.
+
 ### 2026-12-12 — Fondasi Fase 1: Peran, Ortom, dan Model User
 - **Konteks:** Mulai implementasi fase fondasi setelah permintaan pengguna.
 - **Perubahan:**

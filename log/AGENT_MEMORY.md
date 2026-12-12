@@ -4,11 +4,13 @@ File ini menyimpan konteks kerja berkelanjutan agar instance Claude Code berikut
 
 ## Status Proyek Saat Ini
 
-- **Fase**: Persiapan implementasi Fase 1 (Fondasi) per `PRD.md`.
-- **Task tracker**: `task/TASK_TRACKER.md` berisi backlog Fase 1–6; semua item masih belum dikerjakan.
-- **Verifikasi suite saat ini**: `php artisan test` belum seluruhnya lolos karena PHP SQLite driver tidak tersedia (`could not find driver`, 1 dari 2 tes gagal); pasang/aktifkan ekstensi `pdo_sqlite` sebelum mengandalkan tes yang memakai database.
-- **State Repo**: Laravel Livewire starter kit bersih.
-- **Prioritas berikutnya**: Auth (Email/NBM), RBAC, isolasi data Ortom, master Ortom/Ranting/AUM, infrastruktur.
+- **Fase**: Implementasi Fase 1 Fondasi.
+- **Task tracker**: `task/TASK_TRACKER.md` memisahkan pekerjaan selesai, belum selesai, dan hasil verifikasi.
+- **Verifikasi terakhir**: `composer run lint:check`, `composer run types:check`, `php artisan test` lolos (20 tes, 39 assertions).
+- **Progres**: F1-01 s.d. F1-10 selesai; F1-11 (UI matriks permission) dan F1-12 (scheduler jobs) belum selesai.
+- **Commit terakhir**: `23ef20c feat(foundation): tambah peran, ortom, relasi user, dan tes fondasi`. Perubahan Auth/RBAC berikutnya belum di-commit.
+- **Keterbatasan**: Password reset email belum diimplementasikan; isolasi aktif berupa route/input checks, bukan global scopes otomatis; scheduler jobs ditunda sampai model terkait tersedia.
+- **State Repo**: Laravel Livewire starter kit, fitur fondasi sedang dikembangkan.
 
 ## Keputusan Arsitektur yang Telah Disepakati
 

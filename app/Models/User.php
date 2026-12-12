@@ -30,12 +30,66 @@ use Illuminate\Support\Str;
  * @property-read Ortom|null $ortom
  * @property-read Role|null $role
  */
-#[Fillable(['name', 'email', 'password', 'nbm', 'ortom_id', 'role_id', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'nbm', 'ortom_id', 'role_id', 'is_active', 'whatsapp_number', 'application_status', 'application_processed_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Cek apakah user memiliki permission tertentu (menggunakan nama lain agar tidak konflik dengan Auth).
+     */
+    public function hasPermission(string $permission): bool
+    {
+        if (! $this->role) {
+            return false;
+        }
+
+        return in_array($permission, $this->role->cachedPermissions(), true);
+    }
+
+    /**
+     * Cek apakah user memiliki salah satu dari beberapa permission.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        if (! $this->role) {
+            return false;
+        }
+
+        $rolePerms = $this->role->cachedPermissions();
+        foreach ($permissions as $perm) {
+            if (in_array($perm, $rolePerms, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Cek apakah user memiliki semua permission yang diberikan.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function hasAllPermissions(array $permissions): bool
+    {
+        if (! $this->role) {
+            return false;
+        }
+
+        $rolePerms = $this->role->cachedPermissions();
+        foreach ($permissions as $perm) {
+            if (! in_array($perm, $rolePerms, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     protected function casts(): array
     {
@@ -43,6 +97,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'application_status' => 'string',
+            'application_processed_at' => 'datetime',
         ];
     }
 
