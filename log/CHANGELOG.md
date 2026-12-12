@@ -24,6 +24,18 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-12 — Matriks Role & Permission (F1-11 selesai)
+- **Konteks:** Menyelesaikan F1-11 (UI matriks permission Super Admin) dan memperbarui status fase fondasi.
+- **Perubahan:**
+  - `RoleManagementController::index` menampilkan daftar peran dan matriks permission per modul; `update` menyimpan perubahan via `Role::setPermissions()` (sync + clear cache `rbac:role:{id}:perms`).
+  - Halaman baru `resources/views/manage/roles/index.blade.php` berisi form per role, checkbox izin per modul, dan tombol simpan.
+  - Routes `GET /manage/roles` & `PUT /manage/roles/{role}` dengan middleware `permission:peran.kelola`.
+  - Link navigasi ke matriks dari halaman `/manage/users`.
+  - `task/TASK_TRACKER.md`: F1-11 → ✅ Done; F1-06 dikoreksi (hapus klaim password reset); F1-13 ditambahkan.
+- **Terdampak:** RoleManagementController, Role model, view roles, routes, user view, task tracker, changelog, memory.
+- **Verifikasi:** `composer run lint:check`, `composer run types:check`, `php artisan test` (23/23, 44 assertions), isolasi lintas Ortom 403, same-Ortom 200, permission matrix benar, route terdaftar.
+- **Sisa Fase 1:** F1-12 (config cache driver, session, queue, scheduler; job flush views/purge/GC media) — menunggu model domain.
+
 ### 2026-12-12 — Password Reset & Finalisasi Fase 1
 - **Konteks:** Selesaikan F1-13 (password reset) dan koreksi tracker setelah verifikasi.
 - **Perubahan:**

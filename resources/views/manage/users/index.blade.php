@@ -9,7 +9,8 @@
 <body class="min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-8">
     <main class="mx-auto max-w-6xl space-y-8">
         <header class="flex items-center justify-between">
-            <div><h1 class="text-2xl font-bold">Pengelolaan pengguna</h1><p class="mt-1 text-sm text-slate-600">Daftar akun dan pengajuan kader.</p></div>
+            <div><h1 class="text-2xl font-bold">Pengelolaan pengguna</h1><p class="mt-1 text-sm text-slate-600">Daftar akun dan pengajuan kader.</p>
+<div class="mt-3 flex flex-wrap gap-2"><a class="rounded-lg px-3 py-1 text-sm underline" href="{{ route('manage.roles') }}">Matriks peran &amp; permission</a></div></div>
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="rounded-lg border px-4 py-2">Keluar</button></form>
         </header>
 

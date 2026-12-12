@@ -11,7 +11,7 @@
         <h1 class="text-2xl font-bold">Atur ulang kata sandi</h1>
         <p class="mt-2 text-sm text-slate-600">Pilih kata sandi baru (minimal 8 karakter).</p>
 
-        <form method="POST" action="{{ route('password.reset', ['token' => $token]) }}" class="mt-6 space-y-4">
+        <form method="POST" action="{{ route('password.reset.store', ['token' => $token]) }}" class="mt-6 space-y-4">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
             <label for="password" class="mb-1 block text-sm font-medium">Kata sandi baru</label>

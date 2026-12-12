@@ -26,6 +26,15 @@ class Role extends Model
         return $this->belongsToMany(Permission::class, 'role_permissions');
     }
 
+    /**
+     * @param  array<int, int>  $permissionIds
+     */
+    public function setPermissions(array $permissionIds): void
+    {
+        $this->permissions()->sync($permissionIds);
+        $this->clearPermissionCache();
+    }
+
     public function hasPermission(string $permission): bool
     {
         return in_array($permission, $this->cachedPermissions(), true);

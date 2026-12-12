@@ -126,3 +126,30 @@ it('allows super admin to bypass isolation', function () {
 it('renders the login page', function () {
     $this->get('/login');
 });
+
+it('renders the forgot-password form', function () {
+    $this->get('/password/reset')->assertOk();
+});
+
+it('sends a password reset link to the user email', function () {
+    Mail::fake();
+    $user = User::query()->where('email', 'superadmin@example.com')->first();
+    $this->postJson('/password/reset/request', ['identity' => 'superadmin@example.com'])
+        ->assertOk();
+    expect($user->refresh()->password_reset_token)->not->toBeNull();
+});
+
+it('updates the password with a valid reset token', function () {
+    $user = User::query()->where('email', 'superadmin@example.com')->first();
+    $token = 'valid-reset-token';
+    $user->forceFill([
+        'password_reset_token' => hash('sha256', $token),
+        'password_reset_expires_at' => now()->addHour(),
+    ])->save();
+    $this->postJson('/password/reset/'.$token, [
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertOk()->assertJson([
+        'message' => 'Kata sandi berhasil diperbarui. Silakan masuk.',
+    ]);
+});

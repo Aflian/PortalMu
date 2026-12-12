@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -16,7 +17,7 @@ class PasswordResetController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function sendResetLink(Request $request): JsonResponse
+    public function sendResetLink(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate([
             'identity' => 'required|string|max:255',
@@ -27,7 +28,11 @@ class PasswordResetController extends Controller
         $user = User::query()->where($field, $request->identity)->first();
 
         if (! $user) {
-            return response()->json(['message' => 'Jika akun dan alamat email terdaftar, tautan reset telah dikirim.'], 200);
+            $message = 'Jika akun dan alamat email terdaftar, tautan reset telah dikirim.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 200)
+                : back()->with('status', $message);
         }
 
         $token = Str::random(60);
@@ -36,11 +41,15 @@ class PasswordResetController extends Controller
             'password_reset_expires_at' => now()->addHour(),
         ])->save();
 
-        Mail::raw('Tautan reset password: '.route('password.reset-link', ['token' => $token]), fn ($mail) => [
-            $mail->to($user->email)->subject('Reset Kata Sandi Portal Muhammadiyah'),
-        ]);
+        Mail::raw('Tautan reset password: '.route('password.reset', ['token' => $token]), function ($mail) use ($user): void {
+            $mail->to($user->email)->subject('Reset Kata Sandi Portal Muhammadiyah');
+        });
 
-        return response()->json(['message' => 'Tautan reset dikirim ke email Anda.']);
+        $message = 'Tautan reset dikirim ke email Anda.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message])
+            : back()->with('status', $message);
     }
 
     public function showResetLink(Request $request, string $token): View
@@ -48,7 +57,7 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', compact('token'));
     }
 
-    public function resetPassword(Request $request, string $token): JsonResponse
+    public function resetPassword(Request $request, string $token): JsonResponse|RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -70,6 +79,10 @@ class PasswordResetController extends Controller
             'password_reset_expires_at' => null,
         ]);
 
-        return response()->json(['message' => 'Kata sandi berhasil diperbarui. Silakan masuk.']);
+        $message = 'Kata sandi berhasil diperbarui. Silakan masuk.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message])
+            : redirect()->route('login')->with('status', $message);
     }
 }
