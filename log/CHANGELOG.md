@@ -24,6 +24,19 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-12 — Password Reset & Finalisasi Fase 1
+- **Konteks:** Selesaikan F1-13 (password reset) dan koreksi tracker setelah verifikasi.
+- **Perubahan:**
+  - `PasswordResetController`: request reset link, kirim email, halaman reset, update password.
+  - Migrasi `users` tambah `password_reset_token` + `password_reset_expires_at` (SHA-256 token, kedaluwarsa 1 jam).
+  - View `auth/forgot-password.blade.php` & `auth/reset-password.blade.php`.
+  - Link "Lupa kata sandi?" di form login.
+  - Rate limit `reset-password` (5/jam/IP).
+  - Koreksi `task/TASK_TRACKER.md`: F1-06 hapus klaim password reset, tambah F1-12 & F1-13.
+- **Terdampak:** PasswordResetController, migrasi users, views auth, routes/web.php, AppServiceProvider, task/TASK_TRACKER.md.
+- **Verifikasi:** `composer run lint`, `composer run types:check`, `php artisan test` (20/20, 39 assertions), `php artisan migrate` sukses, route terdaftar.
+- **Sisa Fase 1:** F1-11 (UI matriks permission), F1-12 (scheduler jobs — menunggu model domain), F1-13 (password reset — **selesai**).
+
 ### 2026-12-12 — Auth, RBAC, & Manajemen Pengguna (Fase 1 selesai)
 - **Konteks:** Lanjutkan implementasi Fase 1 Fondasi per PRD.md.
 - **Perubahan:**

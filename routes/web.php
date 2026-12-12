@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,9 @@ Route::view('/', 'welcome')->name('home');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
 Route::post('/register', [AuthController::class, 'apply'])->middleware('throttle:register')->name('register');
+Route::get('/password/reset/{token}', [PasswordResetController::class, 'showResetLink'])->name('password.reset-link');
+Route::post('/password/reset', [PasswordResetController::class, 'resetPassword'])->name('password.reset');
+Route::post('/password/reset/request', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:reset-password')->name('password.reset-request');
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/me', [AuthController::class, 'me'])->name('me');

@@ -28,6 +28,8 @@
             <button class="w-full rounded-xl bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2">Masuk</button>
         </form>
 
+        <a href="{{ route('password.reset-request') }}" class="mt-4 block text-center text-sm text-slate-600 hover:text-emerald-800">Lupa kata sandi?</a>
+
         <div class="my-6 border-t border-slate-200"></div>
         <h2 class="text-lg font-semibold">Ajukan akun</h2>
         <p class="mt-1 text-sm text-slate-600">Akun baru menunggu persetujuan administrator.</p>

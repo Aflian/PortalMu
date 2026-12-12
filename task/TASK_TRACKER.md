@@ -25,13 +25,14 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F1-03 | Migrasi tabel `ortoms` (PCM, Ortom, Ranting, AUM) dengan `parent_id`, `badge_color`, `type` | ✅ Done | `php artisan migrate`, 10 entri tersimpan via `OrtomSeeder` |
 | F1-04 | Model `User`: scope `forOrtom()`, relasi `ortom`, `role`, accessor `canLoginWith` | ✅ Done | Tes: `tests/Feature/FoundationTest.php` lolos 3/3 |
 | F1-05 | Model `Ortom`: hierarki, scope `active()`, `children()`, `ancestors()` | ✅ Done | PHPStan lolos, relasi hierarki teruji via seeder |
-| F1-06 | Auth: login email/NBM (satu kolom), rate limit, throttle, password reset | ✅ Done | `php artisan test` (AuthTest) lolos, login email/NBM, rate limit, inactive block, register pending |
+| F1-06 | Auth: login email/NBM (satu kolom), rate limit, throttle | ✅ Done | `php artisan test` (AuthTest) lolos, login email/NBM, rate limit, inactive block, register pending |
 | F1-07 | Middleware `EnsureOrtomIsolation` — cek Ortom dari route/param/input, bypass super-admin & editor-mpi | ✅ Done | Tes isolasi lintas Ortom lolos (403), same-Ortom OK, super-admin bypass |
 | F1-08 | Policy/Permission: 21 key bahasa Indonesia, cache `rbac:role:{id}:perms` (TTL 1 menit) | ✅ Done | `PermissionSeeder` 21 izin, matriks peran, `Role::hasPermission`, `User::hasPermission`, cache 1 menit |
 | F1-09 | UI Login modal 2 tab (Masuk / Ajukan Akun) per `DESIGN.md` §5.1 | ✅ Done | `resources/views/auth/login.blade.php` modal 2 tab, form pendaftaran dengan validasi Ortom aktif |
 | F1-10 | Admin Ortom: antrean persetujuan akun, CRUD user terbatas unit sendiri | ✅ Done | `UserManagementController` index/store/update/processApplication, isolasi Ortom, permission `pengguna.kelola` |
 | F1-11 | Super Admin: manajemen role & permission matrix UI | ⏳ Belum | Belum ada UI matrix permission (API/controller logic sudah lengkap) |
 | F1-12 | Config cache driver, session, queue, scheduler; job flush views/purge/GC media | ⏳ Belum | `routes/console.php` disiapkan placeholder, job ditangguhkan hingga model relasi lengkap |
+| F1-13 | Password reset (tautan email berbatas waktu, FR-01) | ✅ Done | `PasswordResetController`, migrasi token/expires, view forgot/reset, route, Mail raw, rate limit reset-password |
 
 ---
 
