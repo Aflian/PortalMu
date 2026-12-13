@@ -1,8 +1,16 @@
-@import 'tailwindcss';
+/*
+ * Tailwind CSS is loaded at runtime from the browser CDN in Blade layouts.
+ * Keep only project-specific CSS here if it is included by a future bundle.
+ * Arabic text helpers remain as progressive-enhancement utilities.
+ */
+.rtl {
+    direction: rtl;
+    text-align: right;
+}
 
-@source '../views';
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+.arabic-text {
+    font-family: 'Amiri', serif;
+    line-height: 2.3;
+    direction: rtl;
+    text-align: right;
 }

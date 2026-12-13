@@ -40,14 +40,14 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 
 | ID | Tugas | Status | Verifikasi |
 |---|---|---|---|
-| F2-01 | Migrasi `posts` dengan status, `published_at`, `ortom_id`, `user_id`, soft delete | ⏳ Belum | |
-| F2-02 | Migrasi `categories`, `tags`, pivot `post_tag` | ⏳ Belum | |
-| F2-03 | Migrasi `media` (WebP, max 1200px, `is_committed`, `commit_expires_at`) | ⏳ Belum | |
-| F2-04 | Livewire `CreatePost`, `EditPost`: rich text, slug, afiliasi otomatis, schedule | ⏳ Belum | |
-| F2-05 | Alur moderasi: `draft → pending → revision → published/rejected`, log status | ⏳ Belum | |
-| F2-06 | Tempat sampah 14 hari: restore / force delete, scheduled purge job | ⏳ Belum | |
-| F2-07 | Kategori & tag management (Editor MPI) | ⏳ Belum | |
-| F2-08 | Media library: upload, konversi WebP, cleanup uncommitted > 24 jam | ⏳ Belum | |
+| F2-01 | Migrasi `posts` dengan status, `published_at`, `ortom_id`, `user_id`, soft delete | ✅ Done | Migrasi + model Post + relasi category/tag/author/ortom + tes scope |
+| F2-02 | Migrasi `categories`, `tags`, pivot `post_tag` | ✅ Done | Seeder kategori/tag + model Category/Tag/PostTag + relasi belongsToMany |
+| F2-03 | Media library: upload, konversi WebP (GD, max 1200px), cleanup uncommitted > 24 jam | ✅ Implementasi | ImageService (GD) + PostMedia model/migrasi + PostManagementController upload thumbnail + GC orphan media job |
+| F2-04 | `CreatePost`, `EditPost` (Blade + Alpine.js): rich text (Tiptap/TinyMCE), slug, afiliasi otomatis, schedule | ⏳ Belum | |
+| F2-05 | Alur moderasi: `draft → pending → revision → published/rejected`, log status | ⚠️ Parsial | Controller review() + PostWorkflowLog model/migrasi; butuh UI moderasi & notifikasi |
+| F2-06 | Tempat sampah 14 hari: restore / force delete, scheduled purge job | ✅ Terverifikasi | Soft delete 14 hari + restore/forceDelete + PurgeSoftDeletedPosts job + scheduler |
+| F2-07 | Kategori & tag management (Editor MPI) | ✅ Terverifikasi | TaxonomyManagementController + view + tes CRUD kategori/tag + UI arsip |
+| F2-08 | Media library: upload, konversi WebP, cleanup uncommitted > 24 jam | ✅ Terverifikasi | ImageService (GD) + PostMedia + PostManagementController upload + GC orphan media job |
 
 ---
 

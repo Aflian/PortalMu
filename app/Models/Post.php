@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Cache;
  * @property-read Ortom $ortom
  * @property-read Collection<int, MediaFile> $media
  */
-#[Fillable(['user_id', 'ortom_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at', 'views_count'])]
+#[Fillable(['user_id', 'ortom_id', 'category_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at', 'views_count'])]
 class Post extends Model
 {
     use SoftDeletes;
@@ -119,10 +120,28 @@ class Post extends Model
         return $this->belongsTo(Ortom::class);
     }
 
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsToMany<Tag, $this> */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'post_tags');
+    }
+
     /** @return HasMany<MediaFile, $this> */
     public function media(): HasMany
     {
         return $this->hasMany(MediaFile::class);
+    }
+
+    /** @return HasMany<PostMedia, $this> */
+    public function gallery(): HasMany
+    {
+        return $this->hasMany(PostMedia::class)->orderBy('sort_order');
     }
 
     private static function flushPublicCaches(self $post): void

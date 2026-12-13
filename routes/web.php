@@ -36,6 +36,7 @@ Route::middleware(['auth', 'active', 'ortom.isolation'])->prefix('manage')->name
     Route::get('/roles', [RoleManagementController::class, 'index'])->middleware('permission:peran.kelola')->name('roles');
     Route::put('/roles/{role}', [RoleManagementController::class, 'update'])->middleware('permission:peran.kelola')->name('roles.update');
 
+    Route::get('/posts', [PostManagementController::class, 'index'])->name('posts.index');
     Route::post('/posts', [PostManagementController::class, 'store'])->middleware('permission:berita.buat')->name('posts.store');
     Route::put('/posts/{post}', [PostManagementController::class, 'update'])->name('posts.update');
     Route::put('/posts/{post}/review', [PostManagementController::class, 'review'])->middleware('permission:berita.moderasi')->name('posts.review');

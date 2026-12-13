@@ -2,17 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\Post;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class PostManagementController extends Controller
 {
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->hasAnyPermission(['berita.buat', 'berita.moderasi', 'berita.ubah_ortom']), 403);
+
+        $query = Post::query()->with(['category', 'tags', 'author', 'ortom'])->latest();
+        if (! $user->hasPermission('berita.moderasi') && ! $user->hasPermission('berita.ubah_ortom')) {
+            $query->where('user_id', $user->id);
+        }
+        $posts = $query->paginate(15)->withQueryString();
+        $categories = Category::query()->orderBy('sort_order')->orderBy('name')->get();
+        $tags = Tag::query()->orderBy('name')->get();
+        $manageablePosts = Post::query()->withTrashed()->with('author')->whereIn('status', ['draft', 'revision'])->orderByDesc('updated_at')->paginate(10, ['*'], 'drafts_page');
+        $reviewQueue = Post::query()->where('status', 'pending')->with(['author', 'ortom'])->orderBy('created_at')->paginate(10, ['*'], 'queue_page');
+
+        return view('manage.posts.index', compact('posts', 'categories', 'tags', 'manageablePosts', 'reviewQueue', 'user'));
+    }
+
+    public function edit(Request $request, string $postId): View
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $post = Post::withoutGlobalScope('ortom')->withTrashed()->findOrFail($postId);
+        abort_unless(
+            ($user->role?->name === 'admin-ortom' && $user->hasPermission('berita.ubah_ortom') && (int) $post->ortom_id === (int) $user->ortom_id)
+            || ($user->hasPermission('berita.ubah_sendiri') && $post->user_id === $user->id && (int) $post->ortom_id === (int) $user->ortom_id),
+            403,
+        );
+        abort_unless(in_array($post->status, ['draft', 'revision'], true) && ! $post->trashed(), 422);
+
+        return view('manage.posts.edit', [
+            'post' => $post->load('tags'),
+            'categories' => Category::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'tags' => Tag::query()->orderBy('name')->get(),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
@@ -23,23 +63,34 @@ class PostManagementController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('posts', 'slug')],
             'excerpt' => ['nullable', 'string', 'max:1000'],
-            'content' => ['nullable', 'string'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'tag_ids' => ['nullable', 'array'],
+            'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'content' => ['nullable', 'string', 'max:2000000'],
             'published_at' => ['nullable', 'date'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
         ]);
 
         $slug = $data['slug'] ?? str($data['title'])->slug()->toString();
         abort_if(Post::query()->where('slug', $slug)->exists(), 422, 'Slug sudah digunakan.');
 
-        $user->posts()->create([
+        $thumbnailPath = $request->hasFile('thumbnail')
+            ? $request->file('thumbnail')->store('posts', 'public')
+            : null;
+
+        $post = $user->posts()->create([
             'ortom_id' => $user->ortom_id,
+            'category_id' => $data['category_id'],
             'title' => $data['title'],
             'slug' => $slug,
             'excerpt' => $data['excerpt'] ?? null,
-            'content' => $data['content'] ?? null,
+            'content' => strip_tags($data['content'] ?? ''),
+            'thumbnail_path' => $thumbnailPath,
             'published_at' => $data['published_at'] ?? null,
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ]);
+        $post->tags()->sync($data['tag_ids'] ?? []);
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Berita tersimpan.', 'slug' => $slug], 201)
@@ -62,17 +113,35 @@ class PostManagementController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('posts', 'slug')->ignore($post->id)],
             'excerpt' => ['nullable', 'string', 'max:1000'],
-            'content' => ['nullable', 'string'],
+            'category_id' => ['sometimes', 'required', 'exists:categories,id'],
+            'tag_ids' => ['sometimes', 'array'],
+            'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'content' => ['nullable', 'string', 'max:2000000'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
         ]);
 
-        $post->update([
+        $update = [
             'title' => $data['title'],
             'slug' => $data['slug'],
             'excerpt' => $data['excerpt'] ?? null,
-            'content' => $data['content'] ?? null,
+            'content' => strip_tags($data['content'] ?? ''),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
-        ]);
+        ];
+        if (isset($data['category_id'])) {
+            $update['category_id'] = $data['category_id'];
+        }
+        $oldThumbnail = $post->thumbnail_path;
+        if ($request->hasFile('thumbnail')) {
+            $update['thumbnail_path'] = $request->file('thumbnail')->store('posts', 'public');
+        }
+        $post->update($update);
+        if (isset($data['tag_ids'])) {
+            $post->tags()->sync($data['tag_ids']);
+        }
+        if ($request->hasFile('thumbnail') && $oldThumbnail) {
+            Storage::delete(MediaFile::normalizePath($oldThumbnail));
+        }
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Berita diperbarui.'])

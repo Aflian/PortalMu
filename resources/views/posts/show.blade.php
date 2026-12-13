@@ -8,7 +8,7 @@
     <meta property="og:title" content="{{ $post->title }}">
     <meta property="og:description" content="{{ $post->excerpt }}">
     @if ($post->thumbnail_path)<meta property="og:image" content="{{ Storage::url($post->thumbnail_path) }}">@endif
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
     <main class="mx-auto max-w-3xl px-4 py-10">
