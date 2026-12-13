@@ -24,6 +24,21 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-13 — Perbaikan Celah Fase 1 dan Verifikasi
+- **Konteks:** Pengguna meminta perbaikan celah Fase 1; ditambahkan tes flow, isolasi, pemeliharaan dan respons UI.
+- **Perubahan:**
+  - Tab Login/Ajukan akun diaktifkan dengan `role=tab`, ARIA, keyboard panah.
+  - User management UI menambah modal create/edit; Controller mengunci role & unit Admin Ortom.
+  - `Post` scope menyaring query kontributor/Admin Ortom; controller lintas Ortom diuji, artikel publik hanya published.
+  - Post view guard SHA-256/IP 15 menit, counter buffer dan scheduled flush; counter download buffer flush.
+  - Scheduler: purge berita 14 hari + media fisik, publish terjadwal, GC media orphan (24 jam), token reset, warm cache.
+  - Validasi `MediaFile::normalizePath` menolak absolute/traversal path.
+  - Reset password: MAIL_MAILER=log lokal tidak menerbitkan token palsu; email valid dikirim hanya jika mail transport aktif.
+  - Tes diperluas: `PostManagementTest` dan Auth; keseluruhan 39 tes/92 assertions.
+- **Terdampak:** middleware/controller/models/jobs/routes/views/migrations/tests/task tracker.
+- **Verifikasi:** `composer run lint:check`, `composer run types:check`, `php artisan test` (39/39, 92 assertions), `npm run build`, `php artisan migrate:status`, `php artisan schedule:list`.
+- **Batasan:** 2 tes lama ditandai risky oleh suite; deployment tetap perlu `schedule:run` cron dan worker `queue:work`. Email nyata butuh SMTP/provider terkonfigurasi.
+
 ### 2026-12-12 — Matriks Role & Permission (F1-11 selesai)
 - **Konteks:** Menyelesaikan F1-11 (UI matriks permission Super Admin) dan memperbarui status fase fondasi.
 - **Perubahan:**

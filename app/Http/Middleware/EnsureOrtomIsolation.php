@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Ortom;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,28 +22,39 @@ class EnsureOrtomIsolation
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        if ($user->role?->name === 'super-admin' || $user->role?->name === 'editor-mpi') {
+        if (in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)) {
             return $next($request);
         }
 
-        $ortomId = $request->route('ortom');
-        if ($ortomId instanceof Ortom) {
-            $ortomId = $ortomId->getKey();
+        $routeUser = $request->route('user');
+        if ($routeUser instanceof User) {
+            $this->denyIfRouteTargetIsInOtherOrtom($user, $routeUser->ortom_id, $request);
         }
 
-        $ortomId ??= $request->input('ortom_id');
+        $routeOrtom = $request->route('ortom');
+        if ($routeOrtom instanceof Ortom) {
+            $this->denyIfRouteTargetIsInOtherOrtom($user, $routeOrtom->getKey(), $request);
+        }
 
-        if ($ortomId !== null && (int) $ortomId !== (int) $user->ortom_id) {
-            logger()->warning('Akses lintas Ortom ditolak.', [
-                'user_id' => $user->getKey(),
-                'user_ortom_id' => $user->ortom_id,
-                'requested_ortom_id' => $ortomId,
-                'route' => $request->route()?->uri(),
-            ]);
-
-            return response()->json(['message' => 'Forbidden.'], 403);
+        $inputOrtomId = $request->input('ortom_id');
+        if ($inputOrtomId !== null) {
+            $this->denyIfRouteTargetIsInOtherOrtom($user, $inputOrtomId, $request);
         }
 
         return $next($request);
+    }
+
+    private function denyIfRouteTargetIsInOtherOrtom(User $user, mixed $requestedOrtomId, Request $request): void
+    {
+        if ($requestedOrtomId !== null && (int) $requestedOrtomId !== (int) $user->ortom_id) {
+            logger()->warning('Akses lintas Ortom ditolak.', [
+                'user_id' => $user->getKey(),
+                'user_ortom_id' => $user->ortom_id,
+                'requested_ortom_id' => $requestedOrtomId,
+                'route' => $request->route()?->uri(),
+            ]);
+
+            abort(403);
+        }
     }
 }

@@ -5,6 +5,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
@@ -131,12 +132,52 @@ it('renders the forgot-password form', function () {
     $this->get('/password/reset')->assertOk();
 });
 
-it('sends a password reset link to the user email', function () {
-    Mail::fake();
+it('does not create a reset token when local mailer logs messages only', function () {
+    config(['mail.default' => 'log']);
     $user = User::query()->where('email', 'superadmin@example.com')->first();
+
     $this->postJson('/password/reset/request', ['identity' => 'superadmin@example.com'])
-        ->assertOk();
+        ->assertOk()
+        ->assertJsonFragment(['message' => 'MAIL_MAILER=log: tautan reset dicatat ke storage/logs/laravel.log di lingkungan lokal.']);
+
+    expect($user->refresh()->password_reset_token)->toBeNull();
+});
+
+it('sends a reset message and stores hashed expiring token when mail is enabled', function () {
+    Mail::fake();
+    config(['mail.default' => 'array']);
+    $user = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+
+    $this->postJson('/password/reset/request', ['identity' => $user->email])->assertOk();
+
+    expect($user->refresh()->password_reset_token)->not->toBeNull()
+        ->and($user->password_reset_expires_at->isFuture())->toBeTrue();
+});
+
+it('sends a password reset link to the email associated with an NBM', function () {
+    Mail::fake();
+    $user = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+
+    $this->postJson('/password/reset/request', ['identity' => $user->nbm])->assertOk();
+
     expect($user->refresh()->password_reset_token)->not->toBeNull();
+});
+
+it('does not reveal whether an account exists when requesting reset', function () {
+    $this->postJson('/password/reset/request', ['identity' => 'unknown@example.com'])
+        ->assertOk()
+        ->assertJson(['message' => 'Jika akun dan alamat email terdaftar, tautan reset telah dikirim.']);
+});
+
+it('rejects an expired reset token', function () {
+    $user = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $token = 'expired-reset-token';
+    $user->forceFill(['password_reset_token' => hash('sha256', $token), 'password_reset_expires_at' => now()->subMinute()])->save();
+
+    $this->postJson('/password/reset/'.$token, [
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertUnprocessable();
 });
 
 it('updates the password with a valid reset token', function () {

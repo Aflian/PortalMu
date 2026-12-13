@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -95,10 +96,10 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'password_reset_expires_at' => 'datetime',
+            'application_processed_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
-            'application_status' => 'string',
-            'application_processed_at' => 'datetime',
         ];
     }
 
@@ -117,6 +118,12 @@ class User extends Authenticatable
     public function ortom(): BelongsTo
     {
         return $this->belongsTo(Ortom::class);
+    }
+
+    /** @return HasMany<Post, $this> */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
     }
 
     /**

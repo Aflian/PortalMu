@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int $ortom_id
+ * @property string $title
+ * @property string $slug
+ * @property string|null $excerpt
+ * @property string|null $content
+ * @property string|null $thumbnail_path
+ * @property string $status
+ * @property Carbon|null $published_at
+ * @property int $views_count
+ * @property Carbon|null $deleted_at
+ * @property-read User $author
+ * @property-read Ortom $ortom
+ * @property-read Collection<int, MediaFile> $media
+ */
+#[Fillable(['user_id', 'ortom_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at', 'views_count'])]
+class Post extends Model
+{
+    use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('ortom', function (Builder $query): void {
+            $user = auth()->user();
+
+            if ($user && ! in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)) {
+                $query->where('posts.ortom_id', $user->ortom_id);
+            }
+        });
+
+        static::saved(function (Post $post): void {
+            self::flushPublicCaches($post);
+        });
+
+        static::deleted(function (Post $post): void {
+            self::flushPublicCaches($post);
+        });
+
+        static::restored(function (Post $post): void {
+            self::flushPublicCaches($post);
+        });
+
+        static::updated(function (Post $post): void {
+            $dirty = array_keys($post->getChanges());
+            if (array_intersect($dirty, ['status', 'published_at', 'ortom_id', 'title', 'excerpt', 'content', 'thumbnail_path', 'deleted_at'])) {
+                PostWorkflowLog::query()->create([
+                    'post_id' => $post->id,
+                    'user_id' => auth()->id() ?? $post->user_id,
+                    'from_status' => $post->getOriginal('status'),
+                    'to_status' => $post->status,
+                ]);
+            }
+        });
+
+        static::deleting(function (Post $post): void {
+            if (! $post->isForceDeleting()) {
+                PostWorkflowLog::query()->create([
+                    'post_id' => $post->id,
+                    'user_id' => auth()->id() ?? $post->user_id,
+                    'from_status' => $post->status,
+                    'to_status' => 'deleted',
+                ]);
+            }
+        });
+
+        static::restored(function (Post $post): void {
+            PostWorkflowLog::query()->create([
+                'post_id' => $post->id,
+                'user_id' => auth()->id() ?? $post->user_id,
+                'from_status' => 'deleted',
+                'to_status' => $post->status,
+            ]);
+        });
+
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'published_at' => 'datetime',
+            'views_count' => 'integer',
+        ];
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeForOrtom(Builder $query, int $ortomId): Builder
+    {
+        return $query->where('ortom_id', $ortomId);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<Ortom, $this> */
+    public function ortom(): BelongsTo
+    {
+        return $this->belongsTo(Ortom::class);
+    }
+
+    /** @return HasMany<MediaFile, $this> */
+    public function media(): HasMany
+    {
+        return $this->hasMany(MediaFile::class);
+    }
+
+    private static function flushPublicCaches(self $post): void
+    {
+        Cache::forget('portal:home');
+        Cache::forget("portal:post:{$post->slug}");
+        Cache::forget("portal:channel:{$post->ortom_id}:p1");
+    }
+}

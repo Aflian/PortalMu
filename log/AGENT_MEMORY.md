@@ -5,12 +5,13 @@ File ini menyimpan konteks kerja berkelanjutan agar instance Claude Code berikut
 ## Status Proyek Saat Ini
 
 - **Fase**: Implementasi Fase 1 Fondasi.
-- **Task tracker**: `task/TASK_TRACKER.md` memisahkan pekerjaan selesai, belum selesai, dan hasil verifikasi.
-- **Verifikasi terakhir**: `composer run lint:check`, `composer run types:check`, `php artisan test` lolos (20 tes, 39 assertions).
-- **Progres**: F1-01 s.d. F1-10 selesai; F1-11 (UI matriks permission) dan F1-12 (scheduler jobs) belum selesai.
-- **Commit terakhir**: `23ef20c feat(foundation): tambah peran, ortom, relasi user, dan tes fondasi`. Perubahan Auth/RBAC berikutnya belum di-commit.
-- **Keterbatasan**: Password reset email belum diimplementasikan; isolasi aktif berupa route/input checks, bukan global scopes otomatis; scheduler jobs ditunda sampai model terkait tersedia.
-- **State Repo**: Laravel Livewire starter kit, fitur fondasi sedang dikembangkan.
+- **Task tracker**: `task/TASK_TRACKER.md` memisahkan implementasi dari verifikasi manual.
+- **Verifikasi terbaru**: `php artisan test` lulus 39 tests/92 assertions (2 risky lama); `composer run lint:check`, `composer run types:check`, dan `npm run build` lulus.
+- **Progres**: F1-01..F1-13 implementasi dan tes otomatis lulus; scheduler terdaftar; tab login, user management, role matrix, post moderation, dan reset password ada.
+- **Commit terakhir**: `d4cbc89 feat(rbac): tambah UI matriks peran dan permission (F1-11)`; perubahan sesudah commit itu belum di-commit.
+- **Operasional**: scheduler butuh cron `schedule:run` tiap menit; queue jobs memakai `QUEUE_CONNECTION=database`, jalankan `php artisan queue:work`. Email nyata butuh SMTP/provider; `MAIL_MAILER=log` hanya mencatat.
+- **Belum diverifikasi manual di browser:** tab keyboard, CRUD user modal, role matrix simpan, reset email end-to-end.
+- **State Repo**: Laravel app, fondasi dan beberapa komponen CMS baru mulai tersedia.
 
 ## Keputusan Arsitektur yang Telah Disepakati
 

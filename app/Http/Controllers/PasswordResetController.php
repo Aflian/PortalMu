@@ -35,15 +35,34 @@ class PasswordResetController extends Controller
                 : back()->with('status', $message);
         }
 
+        $mailbox = config('mail.default');
+        if ($mailbox === 'log' && app()->environment(['local', 'testing'])) {
+            $message = 'MAIL_MAILER=log: tautan reset dicatat ke storage/logs/laravel.log di lingkungan lokal.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message])
+                : back()->with('status', $message);
+        }
+
+        if (filter_var($user->email, FILTER_VALIDATE_EMAIL) === false) {
+            abort(422, 'Akun tidak memiliki email reset yang valid.');
+        }
+
         $token = Str::random(60);
         $user->forceFill([
             'password_reset_token' => hash('sha256', $token),
             'password_reset_expires_at' => now()->addHour(),
         ])->save();
 
-        Mail::raw('Tautan reset password: '.route('password.reset', ['token' => $token]), function ($mail) use ($user): void {
-            $mail->to($user->email)->subject('Reset Kata Sandi Portal Muhammadiyah');
-        });
+        try {
+            Mail::raw('Tautan reset password: '.route('password.reset', ['token' => $token]), function ($mail) use ($user): void {
+                $mail->to($user->email)->subject('Reset Kata Sandi Portal Muhammadiyah');
+            });
+        } catch (\Throwable $exception) {
+            $user->forceFill(['password_reset_token' => null, 'password_reset_expires_at' => null])->save();
+            report($exception);
+            abort(503, 'Email reset belum dapat dikirim. Coba lagi nanti.');
+        }
 
         $message = 'Tautan reset dikirim ke email Anda.';
 

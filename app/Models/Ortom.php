@@ -49,42 +49,56 @@ class Ortom extends Model
     }
 
     /**
-     * @return BelongsTo<Ortom, $this>
+     * Scope ortoms visible to a user. Master navigation may still use active().
+     *
+     * @param  Builder<Ortom>  $query
+     * @return Builder<Ortom>
      */
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        if (in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)) {
+            return $query;
+        }
+
+        return $query->whereKey($user->ortom_id);
+    }
+
+    /** @return BelongsTo<Ortom, $this> */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
-    /**
-     * @return HasMany<Ortom, $this>
-     */
+    /** @return HasMany<Ortom, $this> */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
     }
 
-    /**
-     * @return HasMany<User, $this>
-     */
+    /** @return HasMany<User, $this> */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    /**
-     * @return Builder<Ortom>
-     */
+    /** @return Builder<Ortom> */
     public function ancestors(): Builder
     {
-        $ancestorIds = [];
+        $ids = [];
         $parentId = $this->parent_id;
 
-        while ($parentId !== null && ! in_array($parentId, $ancestorIds, true)) {
-            $ancestorIds[] = $parentId;
+        while ($parentId !== null && ! in_array($parentId, $ids, true)) {
+            $ids[] = $parentId;
             $parentId = self::query()->whereKey($parentId)->value('parent_id');
         }
 
-        return self::query()->whereKey($ancestorIds);
+        return self::query()->whereKey($ids);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => cache()->forget('portal:ortoms:nav'));
+        static::deleted(fn () => cache()->forget('portal:ortoms:nav'));
+        static::restored(fn () => cache()->forget('portal:ortoms:nav'));
     }
 }

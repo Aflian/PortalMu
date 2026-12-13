@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Ortom;
+use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -31,4 +32,21 @@ it('excludes inactive users from login eligibility', function () {
     $user = User::factory()->create(['is_active' => false]);
 
     expect($user->canLogin())->toBeFalse();
+});
+
+it('scopes posts to the authenticated user Ortom and permits admin to view all', function () {
+    $this->seed(DatabaseSeeder::class);
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $ipm = Ortom::query()->where('code', 'IPM')->firstOrFail();
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+
+    $pmPost = Post::query()->create(['user_id' => $author->id, 'ortom_id' => $pm->id, 'title' => 'PM', 'slug' => 'post-pm']);
+    Post::query()->create(['user_id' => $author->id, 'ortom_id' => $ipm->id, 'title' => 'IPM', 'slug' => 'post-ipm']);
+
+    $this->actingAs($author);
+    expect(Post::query()->pluck('id')->all())->toBe([$pmPost->id]);
+
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $this->actingAs($admin);
+    expect(Post::query()->count())->toBe(2);
 });

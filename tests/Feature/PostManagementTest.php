@@ -1,0 +1,166 @@
+<?php
+
+use App\Jobs\FlushDocumentDownloadCounters;
+use App\Jobs\FlushPostViewCounters;
+use App\Jobs\GarbageCollectOrphanMedia;
+use App\Models\MediaFile;
+use App\Models\Ortom;
+use App\Models\Permission;
+use App\Models\Post;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->seed(DatabaseSeeder::class);
+});
+
+it('isolates post queries by Ortom for contributors but not super admins', function () {
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $ipm = Ortom::query()->where('code', 'IPM')->firstOrFail();
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $pmPost = Post::query()->create(['user_id' => $author->id, 'ortom_id' => $pm->id, 'title' => 'PM post', 'slug' => 'pm-post']);
+    Post::query()->withoutGlobalScope('ortom')->create(['user_id' => $author->id, 'ortom_id' => $ipm->id, 'title' => 'IPM post', 'slug' => 'ipm-post']);
+
+    $this->actingAs($author);
+    expect(Post::query()->pluck('id')->all())->toBe([$pmPost->id]);
+
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $this->actingAs($admin);
+    expect(Post::query()->count())->toBe(2);
+});
+
+it('denies contributors cross-Ortom post update and delete', function () {
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $ipm = Ortom::query()->where('code', 'IPM')->firstOrFail();
+    $target = Post::query()->withoutGlobalScope('ortom')->create([
+        'user_id' => $author->id, 'ortom_id' => $ipm->id, 'title' => 'IPM post', 'slug' => 'ipm-private',
+    ]);
+
+    $this->actingAs($author)->putJson(route('manage.posts.update', $target->id), [
+        'title' => 'modified', 'slug' => 'modified-post', 'intent' => 'draft',
+    ])->assertForbidden();
+    $this->actingAs($author)->postJson(route('manage.posts.destroy', $target->id))->assertForbidden();
+});
+
+it('allows admins to edit posts within their Ortom only', function () {
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $ipm = Ortom::query()->where('code', 'IPM')->firstOrFail();
+    $adminRole = Role::query()->where('name', 'admin-ortom')->firstOrFail();
+    $admin = User::factory()->create(['ortom_id' => $pm->id, 'role_id' => $adminRole->id, 'is_active' => true]);
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $own = Post::query()->create(['user_id' => $author->id, 'ortom_id' => $pm->id, 'title' => 'Own', 'slug' => 'own-post']);
+    $foreign = Post::query()->withoutGlobalScope('ortom')->create(['user_id' => $author->id, 'ortom_id' => $ipm->id, 'title' => 'Foreign', 'slug' => 'foreign-post']);
+    $payload = ['title' => 'Changed', 'slug' => 'changed-own', 'intent' => 'draft'];
+
+    $this->actingAs($admin)->putJson(route('manage.posts.update', $own->id), $payload)->assertOk();
+    $this->actingAs($admin)->putJson(route('manage.posts.update', $foreign->id), $payload)->assertForbidden();
+});
+
+it('counts a published view once per IP within 15 minutes and flushes counts', function () {
+    $post = Post::query()->create([
+        'user_id' => User::query()->where('email', 'superadmin@example.com')->value('id'),
+        'ortom_id' => Ortom::query()->where('code', 'PM')->value('id'),
+        'title' => 'Published', 'slug' => 'published-view-test', 'status' => 'published', 'published_at' => now()->subMinute(),
+    ]);
+
+    $this->postJson(route('posts.views', $post->id))->assertOk()->assertJson(['counted' => true]);
+    $this->postJson(route('posts.views', $post->id))->assertOk()->assertJson(['counted' => false]);
+    expect(DB::table('post_view_counters')->where('post_id', $post->id)->value('views_count'))->toBe(1);
+
+    (new FlushPostViewCounters)->handle();
+    expect($post->fresh()->views_count)->toBe(1);
+});
+
+it('flushes buffered document download counters', function () {
+    $documentId = DB::table('documents')->insertGetId([
+        'user_id' => User::query()->where('email', 'superadmin@example.com')->value('id'),
+        'title' => 'PDF', 'category' => 'khutbah', 'file_path' => 'docs/test.pdf',
+        'download_count' => 0, 'is_published' => true, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    Cache::put("dl:doc:{$documentId}", 3);
+
+    (new FlushDocumentDownloadCounters)->handle();
+    expect(DB::table('documents')->where('id', $documentId)->value('download_count'))->toBe(3)
+        ->and(Cache::has("dl:doc:{$documentId}"))->toBeFalse();
+});
+
+it('rejects unsafe media paths and garbage collects stale orphan files', function () {
+    expect(fn () => MediaFile::normalizePath('../outside.txt'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => MediaFile::normalizePath('/etc/passwd'))->toThrow(InvalidArgumentException::class)
+        ->and(MediaFile::normalizePath('posts/cover.webp'))->toBe('posts/cover.webp');
+
+    Storage::fake('local');
+    config(['filesystems.default' => 'local']);
+    Storage::disk('local')->put('orphan/old.webp', 'old');
+    Storage::disk('local')->put('used/current.webp', 'used');
+    $userId = User::query()->where('email', 'superadmin@example.com')->value('id');
+    DB::table('media_files')->insert([
+        ['user_id' => $userId, 'file_path' => 'orphan/old.webp', 'mime_type' => 'image/webp', 'size_bytes' => 3, 'is_committed' => false, 'created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2)],
+        ['user_id' => $userId, 'file_path' => 'used/current.webp', 'mime_type' => 'image/webp', 'size_bytes' => 4, 'is_committed' => true, 'created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2)],
+    ]);
+
+    (new GarbageCollectOrphanMedia)->handle();
+    Storage::disk('local')->assertMissing('orphan/old.webp');
+    Storage::disk('local')->assertExists('used/current.webp');
+});
+
+it('serves only published posts to the public route', function () {
+    $author = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $ortomId = Ortom::query()->where('code', 'PM')->value('id');
+    $published = Post::query()->create([
+        'user_id' => $author->id, 'ortom_id' => $ortomId, 'title' => 'Public', 'slug' => 'public-test',
+        'status' => 'published', 'published_at' => now()->subMinute(), 'excerpt' => 'Public excerpt',
+    ]);
+    Post::query()->create(['user_id' => $author->id, 'ortom_id' => $ortomId, 'title' => 'Draft', 'slug' => 'draft-test']);
+
+    $this->get(route('posts.show', $published->slug))->assertOk()->assertSee('Public');
+    $this->get(route('posts.show', 'draft-test'))->assertNotFound();
+});
+
+it('renders the user and role management views for permitted administrators', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $this->actingAs($admin)->get(route('manage.users'))->assertOk()->assertSee('Tambah pengguna');
+    $this->actingAs($admin)->get(route('manage.roles'))->assertOk()->assertSee('Role & Permission', false);
+
+    $contributor = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $this->actingAs($contributor)->get(route('manage.roles'))->assertForbidden();
+});
+
+it('updates role permissions and invalidates its cached grants', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $role = Role::query()->where('name', 'kontributor')->firstOrFail();
+    $permission = Permission::query()->where('name', 'berita.terbitkan')->firstOrFail();
+    Cache::put("rbac:role:{$role->id}:perms", []);
+
+    $this->actingAs($admin)->putJson(route('manage.roles.update', $role), ['permissions' => [$permission->id]])
+        ->assertRedirect();
+
+    expect($role->fresh()->hasPermission('berita.terbitkan'))->toBeTrue();
+});
+
+it('creates an admin-managed user only in that admin Ortom', function () {
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $ipm = Ortom::query()->where('code', 'IPM')->firstOrFail();
+    $adminRole = Role::query()->where('name', 'admin-ortom')->firstOrFail();
+    $admin = User::factory()->create(['ortom_id' => $pm->id, 'role_id' => $adminRole->id, 'is_active' => true]);
+
+    $this->actingAs($admin)->postJson(route('manage.users.store'), [
+        'name' => 'Unit User', 'email' => 'unit-user@example.com', 'ortom_id' => $ipm->id,
+        'role_id' => Role::query()->where('name', 'super-admin')->value('id'), 'password' => 'long-password-123',
+    ])->assertForbidden();
+});
+
+it('registers scheduler jobs through Laravel console route', function () {
+    $this->artisan('schedule:list')
+        ->expectsOutputToContain('purge-soft-deleted-posts')
+        ->expectsOutputToContain('publish-scheduled-posts')
+        ->expectsOutputToContain('flush-view-counters')
+        ->expectsOutputToContain('flush-download-counters')
+        ->expectsOutputToContain('gc-orphan-media')
+        ->expectsOutputToContain('prune-expired-reset-tokens')
+        ->expectsOutputToContain('warm-public-caches');
+});
