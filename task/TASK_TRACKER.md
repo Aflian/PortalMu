@@ -29,7 +29,7 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F1-07 | Isolasi data Ortom melalui middleware + global scope pada model Post | ✅ Terverifikasi | Test query dan endpoint lintas Ortom pada `FoundationTest`/`PostManagementTest`; lintas unit ditolak |
 | F1-08 | Policy/Permission: 21 key bahasa Indonesia, cache `rbac:role:{id}:perms` (TTL 1 menit) | ✅ Terverifikasi | Seeder 21 izin; perubahan role/permission diuji dan cache invalidation diuji |
 | F1-09 | UI Login 2 tab (Masuk / Ajukan Akun) per `DESIGN.md` §5.1 | ✅ Terverifikasi | Tab ARIA/keyboard diterapkan dan build Vite lulus; cek browser manual belum dilakukan |
-| F1-10 | Admin Ortom: antrean persetujuan akun, CRUD user terbatas unit sendiri | ✅ Terverifikasi | Test create lintas Ortom ditolak, view dan endpoint user diuji; form create/edit tersedia |
+| F1-10 | Admin Ortom: antrean persetujuan akun, CRUD user terbatas unit sendiri | ✅ Terverifikasi | Test create lintas Ortom ditolak, view dan endpoint user diuji; form create/edit tersedia, termasuk perubahan password pengguna minimal 8 karakter dengan konfirmasi; test password lulus; field kosong menjaga password lama. |
 | F1-11 | Super Admin: manajemen role & permission matrix UI | ✅ Terverifikasi | Tes view admin, penolakan kontributor, update pivot + invalidasi cache |
 | F1-12 | Config cache driver, session, queue, scheduler; job flush views/purge/GC media | ✅ Terverifikasi | Counter views/download, GC orphan, scheduler diuji; deploy perlu cron `schedule:run` + queue worker |
 | F1-13 | Password reset (tautan email berbatas waktu, FR-01) | ✅ Terverifikasi lokal | Token email/NBM, expiry, reset diuji; mailer `log` hanya menulis log, SMTP belum diuji |
@@ -74,7 +74,7 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F4-02 | Pin-picker Leaflet untuk Admin AUM input koordinat | ✅ Implementasi | Form panel AUM (`resources/views/manage/aum/_form.blade.php`) memakai Leaflet drag/click untuk isi lat/lng; belum ada UAT browser/manual. |
 | F4-03 | Verifikasi lokasi Editor MPI → invalidasi cache GeoJSON 12 jam | ✅ Terverifikasi | `AumLocation::flushPublicCache()` menghapus `portal:map:geojson`; aksi verify/reject di panel ada; tes `PhaseFourPublicTest` memastikan cache geojson terisi lalu invalid setelah update/verifikasi flow. |
 | F4-04 | Endpoint GeoJSON ringan, filter jenis/kelurahan | ✅ Terverifikasi | `GET /peta-aum/geojson` mengembalikan FeatureCollection hanya AUM `is_verified`; filter `category`/`kelurahan` didukung; tes memastikan lokasi belum verifikasi tidak muncul. |
-| F4-05 | Halaman peta split-view: daftar kiri + Leaflet kanan, popup detail + rute GMaps | ⚠️ Parsial | Halaman `/peta-aum` ada (Leaflet + filter + popup foto/detail/rute GMaps + berita terkait). Belum berbentuk split-view daftar kiri + peta kanan sesuai PRD; belum UAT mobile/browser. |
+| F4-05 | Halaman peta split-view: daftar kiri + Leaflet kanan, detail lokasi + rute GMaps | ✅ Terverifikasi otomatis (UAT belum) | `/peta-aum` mengambil daftar/marker dari endpoint GeoJSON AUM terverifikasi, filter kategori/kelurahan dari DB; SVG marker berbeda per kategori; marker/baris daftar membuka dialog native dengan foto, alamat, kelurahan, deskripsi, kontak, dan rute bila tersedia. Loading/empty/error/retry tersedia; konten peta contoh dihapus. `PublicMapTest` + `PhaseFourPublicTest`: 4 tests/29 assertions; `composer run test`: 61 tests/261 assertions; tampilan kini mengikuti template editorial dengan filter kategori pill dan ikon pada daftar, tanpa konten contoh; Leaflet SRI dikoreksi, endpoint dipanggil dengan URL relatif satu origin, GET `/peta-aum/geojson` 200 dengan 3 fitur; Pint, PHPStan 0 error, `view:cache`, JS syntax, contrast, dan `git diff --check` lulus. Belum UAT klik marker/modal, keyboard, dan mobile di browser karena browser tidak tersedia. |
 | F4-06 | Migrasi `events` (agenda) dengan recurrence, relasi ke `aum_locations` | ✅ Terverifikasi | Migrasi `2026_12_14_130100_create_events_table.php` jalan; ada `recurrence`, `recurrence_until`, FK `aum_location_id`. |
 | F4-07 | Kalender dakwah: daftar + view kalender, filter mendatang/lewat | ⚠️ Parsial | Daftar agenda publik/panel ada (`/agenda`, `/manage/events`), hanya agenda mendatang terpublikasi. Belum ada view kalender dan filter mendatang/lewat. |
 | F4-08 | Migrasi `documents` (PDF), kategori, `download_count` buffered | ✅ Terverifikasi | Migrasi dokumen + field publik ada; unduhan memakai buffer cache `dl:doc:{id}`; tes download memastikan counter buffer bertambah. |
@@ -91,7 +91,7 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F5-03 | Laporan semesteran: form, validasi duplikat per unit/semester, flow status | ✅ Terverifikasi | Panel `/manage/statistics` mendukung draft/submit/edit/reject/verify; validasi duplikat periode per Ortom ada; tes `MemberStatisticTest` lulus (2 passed, 16 assertions). |
 | F5-04 | Statistik publik: counter + grafik, cache 24 jam, hanya laporan verified | ✅ Terverifikasi (otomatis) | `/data-kampar` menampilkan agregat hanya status `verified`, cache `portal:kampar:summary` (24 jam) dan invalid saat verifikasi; tes fitur lulus. Belum UAT browser/manual. |
 | F5-05 | Migrasi `assets` (tipe, sertifikat, nilai, relasi AUM), validasi Majelis Wakaf | ✅ Terverifikasi | Migrasi `2026_12_14_150100_create_assets_table.php` jalan; model `Asset` punya scope verified + invalidasi cache `portal:assets:summary`. Verifikasi aset dibatasi permission `aset.verifikasi`. |
-| F5-06 | Rekap aset publik: agregat tanh, gedung, armada, status wakaf | ✅ Terverifikasi (otomatis) | `/aset-wakaf` menampilkan agregat hanya aset terverifikasi (total/tanah/gedung/luas/status wakaf), cache 24 jam; tes memastikan aset belum verifikasi dan field sensitif tidak tampil. Belum UAT browser/manual. |
+| F5-06 | Rekap aset publik: agregat tanah, gedung, armada, status wakaf | ✅ Terverifikasi (otomatis) | `/aset-wakaf` menampilkan agregat hanya aset terverifikasi. Cache detail aset dan cache ringkasan beranda kini terpisah; controller membangun ulang cache lama yang tidak memiliki `rows`. Regression test memastikan home lalu aset dan cache lama tidak menyebabkan 500. `GET /aset-wakaf` status 200; `composer run test` 62 tests/266 assertions; Pint, PHPStan 0 error. Belum UAT browser/manual. |
 | F5-07 | Inventaris internal: CRUD aset, nomor sertifikat & nilai hanya peran berwenang | ✅ Terverifikasi (otomatis) | Panel `/manage/assets` mendukung CRUD + verify/reject; scope Ortom + permission `aset.kelola`/`aset.verifikasi` ditegakkan. Field `certificate_number`/`estimated_value` hanya di panel internal, tidak di publik. Belum UAT browser/manual. |
 
 ---
@@ -107,6 +107,13 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F6-05 | UAT dengan persona: Kontributor, Editor MPI, Admin Ortom, Publik | ⏳ Belum | |
 
 ---
+
+## Seeder Data Demonstrasi
+
+- `DatabaseSeeder` menjalankan seeder demo hanya di environment `local`/`testing`.
+- Fixture AUM dan aset tidak terverifikasi; statistik berstatus `draft`; dokumen demo tidak dipublikasikan/berkasnya tidak disediakan; identitas kader memakai nama demo tanpa kontak pribadi.
+- Verifikasi: `php artisan migrate` menyelesaikan migrasi tertunda tanpa menghapus tabel; `php artisan db:seed` dua kali sukses dengan jumlah stabil; `tests/Feature/DatabaseSeederTest.php` lulus (1 test/5 assertions); `composer run test` lulus (60 tests/244 assertions), Pint dan PHPStan lulus.
+- Catatan insiden: `migrate:fresh` sempat dijalankan sebelumnya dan menghapus data lokal lama. Seeder hanya membangun ulang fixture; restore backup diperlukan untuk data lama.
 
 ## Catatan Verifikasi (contoh isian)
 

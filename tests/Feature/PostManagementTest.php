@@ -15,6 +15,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -131,6 +132,23 @@ it('renders the user and role management views for permitted administrators', fu
 
     $contributor = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
     $this->actingAs($contributor)->get(route('manage.roles'))->assertForbidden();
+});
+
+it('allows permitted admins to change a user password and validates confirmation', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $target = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+
+    $this->actingAs($admin)->patchJson(route('manage.users.update', $target), [
+        'password' => 'password-baru-123',
+        'password_confirmation' => 'password-beda-123',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+
+    $this->actingAs($admin)->patchJson(route('manage.users.update', $target), [
+        'password' => 'password-baru-123',
+        'password_confirmation' => 'password-baru-123',
+    ])->assertOk();
+
+    expect(Hash::check('password-baru-123', $target->refresh()->password))->toBeTrue();
 });
 
 it('updates role permissions and invalidates its cached grants', function () {

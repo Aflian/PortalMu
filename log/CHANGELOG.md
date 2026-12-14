@@ -24,6 +24,40 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-15 — Admin dapat mengubah kata sandi pengguna
+- **Konteks:** Pengelola pengguna membutuhkan kemampuan reset kata sandi dari panel internal tanpa membuat akun baru.
+- **Perubahan:** Modal edit pengguna kini menerima kata sandi baru dan konfirmasi; controller memvalidasi panjang minimum 8 karakter serta kesamaan konfirmasi; field kosong tidak mengubah password lama.
+- **Terdampak:** `UserManagementController`, `resources/views/manage/users/index.blade.php`, dan tes PostManagement.
+- **Verifikasi:** `PostManagementTest` 15 tests/64 assertions lulus, Pint dan Blade cache lulus.
+
+### 2026-12-15 — Perbaikan Error Halaman Aset Wakaf
+- **Konteks:** `/aset-wakaf` mengembalikan HTTP 500 dengan `Undefined array key "rows"`.
+- **Akar masalah:** `PublicHomeController` dan `PublicAssetController` memakai cache key `portal:assets:summary` untuk dua struktur data berbeda; ringkasan beranda tidak memiliki key `rows` yang diwajibkan view aset.
+- **Perbaikan:** Ringkasan beranda memakai key `portal:home:assets:summary`; `Asset` menginvalidasi kedua cache; controller aset mendeteksi dan membangun ulang cache lama yang belum berisi `rows`.
+- **Verifikasi:** HTTP `GET /aset-wakaf` kembali 200 dan memuat rekap. Test regresi cache ditambahkan; `composer run test` lulus (62 tests/266 assertions), Pint dan PHPStan lulus. Dua risky test lama.
+
+### 2026-12-15 — Tampilan Peta AUM Mengikuti Ritme Template Editorial
+- **Konteks:** Pengguna menilai UI peta terlalu kaku dan meminta tampilan mengikuti template editorial yang diberikan.
+- **Perubahan:** Header memakai emblem surya dan navigasi portal, pengantar peta diberi hierarki judul serta jumlah lokasi dinamis, filter kategori menjadi pill horizontal dengan state aktif, daftar 4:8 diberi ikon kategori di tiap baris, dan footer hijau dirapikan. Hanya kerangka visual yang diadaptasi; AUM, jumlah, dan detail tetap dari GeoJSON, konten agenda/pustaka contoh tidak ditambahkan.
+- **Verifikasi:** `PublicMapTest` + `PhaseFourPublicTest` lulus (4 tests/29 assertions); `composer run test` lulus (61 tests/261 assertions, 2 risky lama), Pint dan PHPStan lulus, Blade cache, JS syntax, serta `git diff --check` lulus. UAT browser belum tersedia.
+
+### 2026-12-15 — Perbaikan Leaflet Tidak Termuat pada Peta AUM
+- **Konteks:** Pengguna melaporkan peta tidak muncul.
+- **Akar masalah:** Nilai SRI `integrity` pada `leaflet.js` tidak cocok dengan file CDN, sehingga browser memblokir script Leaflet.
+- **Perbaikan:** Hash SRI dikoreksi dan assertion regresi ditambahkan ke `PublicMapTest`. URL GeoJSON diubah menjadi path relatif agar request tetap satu origin meski host halaman berbeda dari `APP_URL`.
+- **Verifikasi:** `composer run test` lulus (61 tests/259 assertions), Pint dan PHPStan lulus, `view:cache` serta `git diff --check` lulus. Hash cocok dengan asset CDN; HTTP `/peta-aum/geojson` mengembalikan 200 dan 3 fitur; HTML memakai URL relatif `/peta-aum/geojson`. Pengujian browser/click-through belum tersedia.
+
+### 2026-12-15 — Peta AUM Menggunakan Data Terverifikasi dan Dialog Detail
+- **Konteks:** Pengguna meminta peta AUM disesuaikan dengan database, ikon marker berbeda per kategori, dan modal informasi saat marker dipilih.
+- **Perubahan:** `resources/views/public/map.blade.php` mengganti daftar/peta/agenda/pustaka contoh dengan split-view daftar AUM terverifikasi dan Leaflet. Filter kategori/kelurahan memanggil GeoJSON; kategori memakai bentuk SVG marker berbeda. Pemilihan marker atau baris daftar membuka dialog native berisi data lokasi, foto/kontak bila tersedia, deskripsi, dan rute; Escape, tombol tutup, dan klik backdrop menutup dialog. Ada status loading, kosong, dan gagal dengan aksi coba lagi. Tailwind 4 CDN dan token `@theme` digunakan.
+- **Verifikasi:** `tests/Feature/PublicMapTest.php` dan `PhaseFourPublicTest.php` lulus (4 tests/27 assertions); `composer run test` lulus (61 tests/259 assertions, 2 risky lama), Pint lulus, PHPStan 0 error, `view:cache`, `git diff --check`, pemeriksaan sintaks JavaScript, dan pemeriksaan kontras marker lulus. UAT browser tidak tersedia.
+
+### 2026-12-14 — Seeder Data Demonstrasi Domain Portal
+- **Konteks:** Permintaan pengguna untuk menambahkan data seeder bagi AUM, agenda, dokumen, statistik, kader, dan aset.
+- **Perubahan:** Menambahkan seeder idempoten untuk keenam domain dan mendaftarkannya di `DatabaseSeeder`. Fixture hanya berjalan di `local`/`testing`; baris AUM/statistik/aset tidak diverifikasi, dokumen tidak dipublikasikan, dan identitas kader diberi label demo tanpa kontak pribadi. Memperbaiki seeder pengguna agar dibuat setelah role/Ortom tersedia.
+- **Verifikasi:** `php artisan migrate` menyelesaikan migrasi tertunda tanpa menghapus tabel; `php artisan db:seed` dua kali sukses dan jumlah fixture stabil (AUM 3, agenda 3, statistik 1, kader 2, aset 3). `tests/Feature/DatabaseSeederTest.php` lulus; `composer run test` lulus 60 tests/244 assertions, Pint lulus, PHPStan 0 error (2 risky lama).
+- **Catatan database:** Sebelumnya sempat dijalankan `migrate:fresh`, yang menghapus isi database lokal; data lama tidak dapat dipulihkan dari seeder. Perlu restore backup bila data sebelumnya dibutuhkan.
+
 ### 2026-12-14 — Detail Artikel Diselaraskan dengan Data Database
 - **Konteks:** Halaman `resources/views/posts/show.blade.php` masih memakai judul berita, penulis, tanggal, gambar, dan tautan contoh setelah Fase 3. Permintaan pengguna: perbarui dan sesuaikan tampilan post view dengan data yang ada di database tanpa mengubah skema.
 - **Perubahan:**

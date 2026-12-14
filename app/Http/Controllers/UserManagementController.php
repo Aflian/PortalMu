@@ -82,11 +82,16 @@ class UserManagementController extends Controller
             'is_active' => 'sometimes|boolean',
             'ortom_id' => ['sometimes', 'required', Rule::exists('ortoms', 'id')->where('is_active', true)],
             'role_id' => 'sometimes|required|exists:roles,id',
+            'password' => 'sometimes|nullable|string|min:8|confirmed',
         ]);
 
         if ($actor->role?->name === 'admin-ortom') {
             abort_unless(! array_key_exists('ortom_id', $data) || (int) $data['ortom_id'] === (int) $actor->ortom_id, 403);
             abort_unless(! array_key_exists('role_id', $data) || (int) $data['role_id'] === (int) Role::query()->where('name', 'kontributor')->value('id'), 403);
+        }
+
+        if (! array_key_exists('password', $data) || $data['password'] === null || $data['password'] === '') {
+            unset($data['password']);
         }
 
         $user->update($data);
