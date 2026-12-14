@@ -10,17 +10,40 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <style>
-        body { font-family: "Instrument Sans", sans-serif; background: #F6FBF4; color: #181D19; }
-        .font-display { font-family: "Playfair Display", serif; }
-        .leaflet-popup-content-wrapper { border-radius: 12px; }
-        a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
+    <style type="text/tailwindcss">
+        @theme {
+            --color-muhammadiyah-green: #006B3F;
+            --color-on-muhammadiyah-green: #FFFFFF;
+            --color-pemuda-blue: #0B5FA5;
+            --color-on-pemuda-blue: #FFFFFF;
+            --color-light-primary: #006B3F;
+            --color-light-on-primary: #FFFFFF;
+            --color-light-primary-container: #D5FADE;
+            --color-light-on-primary-container: #002110;
+            --color-light-on-surface: #181D19;
+            --color-light-surface: #F6FBF4;
+            --color-light-surface-container-lowest: #FFFFFF;
+            --color-light-surface-container-low: #F1F5EE;
+            --color-light-surface-container: #EBEFE9;
+            --color-light-on-surface-variant: #3F4941;
+            --color-light-outline-variant: #BEC9BF;
+
+            --font-display: "Playfair Display", serif;
+            --font-title: "Instrument Sans", sans-serif;
+            --font-body: "Instrument Sans", sans-serif;
+            --font-mono: "Source Code Pro", monospace;
+        }
+
+        body { @apply bg-light-surface text-light-on-surface; font-family: "Instrument Sans", sans-serif; }
+        .font-display { @apply font-display; }
+        .leaflet-popup-content-wrapper { @apply rounded-2xl; }
+        a:focus-visible, button:focus-visible, select:focus-visible { @apply outline-none ring-2 ring-muhammadiyah-green; }
         /* Split view layout */
-        #map-sidebar { transition: transform 0.3s ease; }
-        #map-main { transition: margin-left 0.3s ease; }
+        #map-sidebar { @apply transition-transform; }
+        #map-main { @apply transition-margin-left; }
         @media (min-width: 1024px) {
-            #map-sidebar { transform: translateX(0); }
-            #map-main.ml-0 { margin-left: 0 !important; }
+            #map-sidebar { @apply translate-x-0; }
+            #map-main.ml-0 { @apply ml-0 !important; }
         }
     </style>
 </head>
