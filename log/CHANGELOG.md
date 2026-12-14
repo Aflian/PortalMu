@@ -24,6 +24,34 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-15 — Fase 6 dimulai: hardening, backup, beban, dan UAT otomatis
+- **Konteks:** Fase 6 telah belum memiliki bukti verifikasi beban, keamanan menyeluruh, backup/restore, dan UAT persona.
+- **Perubahan:** Ditambahkan security headers global, tes PhaseSix untuk privacy/isolasi/persona, runbook backup/restore MySQL dan storage, serta benchmark ApacheBench lokal. Benchmark belum dianggap hasil produksi.
+- **Verifikasi:** `composer run test` lulus 71 tests/343 assertions; PHPStan dan Pint lulus. Restore SQLite copy lulus `PRAGMA integrity_check=ok`; ApacheBench lokal 100 request pada `/` dan `/data-kampar` tercatat. Browser UAT, restore MySQL produksi, dan beban hosting belum tersedia.
+
+### 2026-12-15 — Rich text isi berita diganti dengan Quill
+- **Konteks:** Field Isi berita berbasis TipTap CDN tidak menerima input pada browser karena namespace/library CDN tidak konsisten.
+- **Perubahan:** Create/edit berita kini memakai Quill 2.0.3 via CDN yang stabil, dengan toolbar tebal, miring, garis bawah, coret, heading, daftar, tautan, dan hapus format. HTML editor disinkronkan ke textarea saat submit.
+- **Verifikasi:** CDN Quill CSS/JS merespons HTTP 200; Blade cache, Pint, dan `PostManagementTest` lulus.
+
+### 2026-12-15 — Tag dapat dipilih atau dibuat saat menulis berita
+- **Konteks:** Form create/edit hanya menyediakan pilihan tag yang sudah ada.
+- **Perubahan:** Form berita kini menyediakan pilihan tag existing dan input Tag baru dipisah koma. Submit/edit membuat tag baru otomatis, duplikat nama tidak menggandakan tag, dan slug tag dibuat unik.
+- **Terdampak:** `PostManagementController`, form create/edit berita, dan tes PostManagement.
+- **Verifikasi:** `PostManagementTest` 18 tests/90 assertions lulus; Pint dan Blade cache lulus.
+
+### 2026-12-15 — Super Admin dan Editor MPI dapat membuat berita lintas Ortom
+- **Konteks:** Route `/manage/posts/create` mengembalikan 403 untuk Super Admin dan Editor MPI karena controller mewajibkan akun memiliki `ortom_id` sendiri.
+- **Perubahan:** Role lintas Ortom kini dapat memilih Ortom pada form create. Controller memvalidasi Ortom aktif pada store dan mencegah role unit memilih Ortom lain.
+- **Terdampak:** `PostManagementController`, `resources/views/manage/posts/create.blade.php`, dan tes PostManagement.
+- **Verifikasi:** Curl login dan GET `/manage/posts/create` untuk Super Admin serta Editor MPI menghasilkan HTTP 200; PostManagementTest 17 tests/85 assertions lulus.
+
+### 2026-12-15 — CRUD berita dilengkapi pada workspace redaksi
+- **Konteks:** Backend berita sudah mendukung create, edit, moderasi, soft-delete, restore, dan force-delete, tetapi daftar redaksi belum menampilkan aksi CRUD secara konsisten.
+- **Perubahan:** Tabel naskah sekarang menampilkan Edit untuk draft/revisi, Lihat untuk berita terbit, serta Hapus sesuai permission. Ditambahkan section Tempat sampah dengan Pulihkan dan Hapus permanen sesuai role, dan controller menyediakan data naskah terhapus dengan scope Ortom.
+- **Terdampak:** `PostManagementController`, `resources/views/manage/posts/index.blade.php`, dan tes PostManagement.
+- **Verifikasi:** `PostManagementTest` 16 tests/75 assertions lulus, Pint, Blade cache, dan `git diff --check` lulus.
+
 ### 2026-12-15 — Admin dapat mengubah kata sandi pengguna
 - **Konteks:** Pengelola pengguna membutuhkan kemampuan reset kata sandi dari panel internal tanpa membuat akun baru.
 - **Perubahan:** Modal edit pengguna kini menerima kata sandi baru dan konfirmasi; controller memvalidasi panjang minimum 8 karakter serta kesamaan konfirmasi; field kosong tidak mengubah password lama.

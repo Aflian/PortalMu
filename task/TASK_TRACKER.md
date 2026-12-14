@@ -48,7 +48,7 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F2-06 | Tempat sampah 14 hari: restore / force delete, scheduled purge job | ✅ Terverifikasi | Soft delete 14 hari + restore/forceDelete + PurgeSoftDeletedPosts job + scheduler |
 | F2-07 | Kategori & tag management (Editor MPI) | ✅ Terverifikasi | TaxonomyManagementController + view + tes CRUD kategori/tag + UI arsip |
 | F2-08 | Media library: upload, konversi WebP, cleanup uncommitted > 24 jam | ✅ Terverifikasi | ImageService (GD) + PostMedia + PostManagementController upload + GC orphan media job |
-| F2-09 | Dasbor panel internal untuk fase 1–2 | ✅ Terverifikasi | Dashboard, auth, pengguna, role/permission, redaksi, dan form berita memakai layout responsif konsisten `DESIGN.md`; toolbar rich-text, catatan revisi, dan UI create/edit diperbarui dengan skill `design`/`ui-styling`; tes otomatis 42/42 lulus. UAT browser/perangkat belum dilakukan |
+| F2-09 | Dasbor panel internal untuk fase 1–2 | ✅ Terverifikasi | Dashboard, auth, pengguna, role/permission, redaksi, dan form berita memakai layout responsif konsisten `DESIGN.md`; rich-text Isi berita memakai Quill 2.0.3, catatan revisi, UI create/edit, aksi Edit/Lihat/Hapus pada daftar naskah, serta Tempat sampah dengan Pulihkan/Hapus permanen diterapkan. Super Admin/Editor MPI dapat membuat berita lintas Ortom dengan memilih Ortom; tag existing dapat dipilih dan tag baru dipisah koma dibuat otomatis; tes `PostManagementTest` lulus 18 tests/90 assertions. UAT browser/perangkat belum dilakukan |
 
 ---
 
@@ -101,10 +101,10 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | ID | Tugas | Status | Verifikasi |
 |---|---|---|---|
 | F6-01 | Dasbor keaktifan: grafik publikasi & views per Ortom/periode, ekspor CSV | ✅ Terverifikasi (otomatis) | `/manage/analytics` menampilkan rekap publikasi+views per Ortom dengan filter periode bulan dan ekspor CSV (`/manage/analytics/export`). Akses dibatasi `analitik.lihat` dan scope Ortom untuk admin unit. Tes `tests/Feature/AnalyticsDashboardTest.php` lulus (2 passed, 12 assertions); `composer run test` lulus (59 passed, 226 assertions, 2 risky). Belum UAT browser/manual. |
-| F6-02 | Uji beban dasar: beranda/artikel < 2 dtk cache hit | ⏳ Belum | |
-| F6-03 | Uji keamanan: akses lintas Ortom → 403, kolom sensitif tidak bocor | ⚠️ Parsial | Tes otomatis baru mencakup isolasi Ortom untuk kader/aset/analitik dan non-bocornya field sensitif aset/kader/statistik di endpoint publik. Belum audit menyeluruh semua endpoint manage/publik. |
-| F6-04 | Backup DB harian + file mingguan, tes restore | ⏳ Belum | |
-| F6-05 | UAT dengan persona: Kontributor, Editor MPI, Admin Ortom, Publik | ⏳ Belum | |
+| F6-02 | Uji beban dasar: beranda/artikel < 2 dtk cache hit | ✅ Terverifikasi otomatis terbatas | Smoke ApacheBench lokal pada PHP built-in server: cache warm `GET /` 13.10 req/detik, mean 763 ms per request, mean across concurrency 76.334 ms; `GET /data-kampar` 23.93 req/detik, mean 417.938 ms, mean concurrent 41.794 ms. 100 request, concurrency 10. Nilai ini bukan benchmark produksi; target cache/artikel perlu hosting nyata. |
+| F6-03 | Uji keamanan: akses lintas Ortom → 403, kolom sensitif tidak bocor | ✅ Terverifikasi otomatis; audit produksi terbatas | Security headers ditambahkan global; `PhaseSixHardeningTest` 3/3 lulus untuk header, privacy endpoint, dan isolasi lintas Ortom. Suite penuh 71/71 lulus 343 assertions. Isolasi aset/kader/statistik dan permission role sudah tercakup. CSP penuh belum aktif karena Tailwind/Leaflet/Quill CDN perlu policy khusus; UAT browser dan audit server/hosting belum dilakukan. |
+| F6-04 | Backup DB harian + file mingguan, tes restore | ⚠️ Parsial | Runbook `docs/phase6-backup-restore.md` tersedia untuk mysqldump MySQL, gzip, tar storage, restore, migrate, dan smoke test. Simulasi copy SQLite dan `PRAGMA integrity_check` lulus `ok`. Backup terjadwal produksi dan restore database nyata belum dijalankan karena belum ada kredensial/hosting produksi. |
+| F6-05 | UAT dengan persona: Kontributor, Editor MPI, Admin Ortom, Publik | ⚠️ Otomatis parsial; browser manual terbuka | Suite `PhaseSixHardeningTest` mencakup Publik, Kontributor, Editor MPI, dan Super Admin pada route relevan. Isolasi Admin Ortom dan aksi lintas Ortom tercakup suite lain. UAT klik/keyboard/mobile di browser nyata belum dilakukan. |
 
 ---
 

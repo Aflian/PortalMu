@@ -77,13 +77,13 @@ it('verifies report and exposes only verified aggregates publicly', function () 
 
     // not verified yet -> public should not count
     $this->get(route('public.statistics'))->assertOk()->assertSee('0');
-    expect(Cache::has('portal:kampar:summary'))->toBeTrue();
+    expect(Cache::has('portal:statistics:summary'))->toBeTrue();
 
     $this->actingAs($editor)
         ->post(route('manage.statistics.verify', $draft))
         ->assertRedirect();
 
-    expect(Cache::has('portal:kampar:summary'))->toBeFalse();
+    expect(Cache::has('portal:statistics:summary'))->toBeFalse();
     $draft->refresh();
     expect($draft->status)->toBe('verified');
     expect($draft->verified_by)->toBe($editor->id);
