@@ -1,75 +1,91 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Peta AUM | Muhammadiyah Bangkinang Kota</title>
-    <meta name="description" content="Peta interaktif sebaran Amal Usaha Muhammadiyah di Bangkinang Kota.">
+    <meta name="description" content="Peta interaktif sebaran Amal Usaha Muhammadiyah di Bangkinang Kota">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <style>
         body { font-family: "Instrument Sans", sans-serif; background: #F6FBF4; color: #181D19; }
         .font-display { font-family: "Playfair Display", serif; }
         .leaflet-popup-content-wrapper { border-radius: 12px; }
         a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
+        /* Split view layout */
+        #map-sidebar { transition: transform 0.3s ease; }
+        #map-main { transition: margin-left 0.3s ease; }
+        @media (min-width: 1024px) {
+            #map-sidebar { transform: translateX(0); }
+            #map-main.ml-0 { margin-left: 0 !important; }
+        }
     </style>
 </head>
 <body class="min-h-screen">
-    <header class="border-b border-[#BEC9BF]/60 bg-white/95 backdrop-blur">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-            <a href="{{ route('home') }}" class="flex items-center gap-3">
-                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#006837] text-sm font-bold text-white">M</span>
-                <span class="leading-tight"><span class="block text-sm font-bold text-[#006837]">Muhammadiyah</span><span class="block text-xs text-slate-600">Bangkinang Kota</span></span>
-            </a>
-            <nav class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700">
-                <a href="{{ route('home') }}" class="hover:text-[#006837]">Beranda</a>
-                <a href="{{ route('public.agenda') }}" class="hover:text-[#006837]">Agenda</a>
-                <a href="{{ route('public.documents') }}" class="hover:text-[#006837]">Pustaka</a>
-            </nav>
-        </div>
-    </header>
 
-    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#006837]">Peta Amal Usaha</p>
-        <h1 class="font-display mt-2 text-3xl font-bold sm:text-4xl">Sebaran AUM Bangkinang Kota</h1>
-        <p class="mt-3 max-w-2xl text-slate-600">Temukan masjid, sekolah, klinik, dan amal usaha Muhammadiyah yang telah terverifikasi. Klik titik untuk melihat detail dan rute.</p>
-
-        <div class="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[220px_220px_1fr] md:items-end">
-            <div>
-                <label for="filter-category" class="block text-sm font-semibold text-slate-800">Jenis AUM</label>
-                <select id="filter-category" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
-                    <option value="">Semua jenis</option>
-                    @foreach ($categories as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label for="filter-kelurahan" class="block text-sm font-semibold text-slate-800">Kelurahan</label>
-                <select id="filter-kelurahan" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
-                    <option value="">Semua kelurahan</option>
-                    @foreach ($kelurahans as $kelurahan)
-                        <option value="{{ $kelurahan }}">{{ $kelurahan }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <p id="map-status" class="text-sm text-slate-500 md:pb-2">Memuat lokasi terverifikasi…</p>
+    <!-- Sidebar kiri: Daftar filter + daftar AUM -->
+    <aside id="map-sidebar" class="fixed left-0 top-0 bottom-0 w-64 bg-white shadow-2xl border-r border-slate-200 z-20 flex flex-col h-screen">
+        <!-- Header sidebar -->
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="font-display text-xl font-bold">Peta AUM</h2>
+            <p class="text-slate-600 text-sm mt-1">Sebaran Amal Usaha Muhammadiyah di Bangkinang Kota</p>
         </div>
 
-        <div id="aum-map" class="mt-6 h-[68vh] min-h-[420px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm"></div>
-        <p class="mt-3 text-xs text-slate-500">Data peta © OpenStreetMap contributors. Hanya lokasi AUM yang telah diverifikasi yang ditampilkan.</p>
+        <!-- Filter kategori -->
+        <div class="p-6 border-b border-slate-200">
+            <label for="filter-category" class="block text-sm font-semibold text-slate-800 mb-2">Jenis AUM</label>
+            <select id="filter-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-muhammadiyah-green focus:border-transparent">
+                <option value="">Semua jenis</option>
+                @foreach ($categories as $value => $label)
+                    <option value="{{ $value }}" {{ request('category') == $value ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- Filter kelurahan -->
+        <div class="p-6 border-b border-slate-200">
+            <label for="filter-kelurahan" class="block text-sm font-semibold text-slate-800 mb-2">Kelurahan</label>
+            <select id="filter-kelurahan" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-muhammadiyah-green focus:border-transparent">
+                <option value="">Semua kelurahan</option>
+                @foreach ($kelurahans as $kelurahan)
+                    <option value="{{ $kelurahan }}" {{ request('kelurahan') == $kelurahan ? 'selected' : '' }}>{{ $kelurahan }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- Status info -->
+        <div class="p-6 text-sm text-slate-500" id="map-sidebar-status">
+            Memuat lokasi terverifikasi…
+        </div>
+    </aside>
+
+    <!-- Area utama: Leaflet map -->
+    <main id="map-main" class="ml-64 flex flex-col h-screen overflow-hidden">
+        <div class="flex border-b border-slate-200">
+            <!-- Header utama -->
+            <div class="w-full px-6 py-4 flex items-center justify-between">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#006837]">Peta Amal Usaha</p>
+                    <h1 class="font-display text-2xl font-bold">Sebaran AUM Bangkinang Kota</h1>
+                </div>
+                <p class="text-slate-600 text-sm">Temukan masjid, sekolah, klinik, dan amal usaha Muhammadiyah yang telah terverifikasi. Klik titik untuk melihat detail dan rute.</p>
+            </div>
+        </div>
+
+        <!-- Peta Leaflet -->
+        <div id="aum-map" class="flex-1 h-[68vh] min-h-[420px] overflow-hidden rounded-b-none border-t border-slate-200"></div>
     </main>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlBo=" crossorigin=""></script>
     <script>
     (() => {
         const map = L.map('aum-map').setView([0.3405, 101.0247], 13);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
         const layer = L.layerGroup().addTo(map);
-        const status = document.getElementById('map-status');
+        const status = document.getElementById('map-sidebar-status');
         const category = document.getElementById('filter-category');
         const kelurahan = document.getElementById('filter-kelurahan');
         const geojsonUrl = @json(route('public.map.geojson'));
