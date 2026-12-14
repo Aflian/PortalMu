@@ -129,20 +129,41 @@ it('serves article metadata, related news, and a WhatsApp share link', function 
         'category_id' => $category->id,
         'title' => 'Artikel detail publik',
         'slug' => 'artikel-detail-public-post',
+        'excerpt' => 'Ringkasan artikel dari database',
         'content' => "Isi artikel aman\n\n<script>alert('x')</script>",
+        'thumbnail_path' => 'posts/thumbnail.webp',
         'status' => 'published',
+        'views_count' => 7,
         'published_at' => now()->subMinute(),
     ]);
     $post->tags()->sync([$tag->id]);
+    $post->gallery()->create([
+        'file_path' => 'posts/gallery.webp',
+        'caption' => 'Foto kegiatan dari database',
+        'sort_order' => 1,
+    ]);
 
     $this->get(route('posts.show', $post->slug))
         ->assertOk()
         ->assertSee('og:title', false)
+        ->assertSee('og:image', false)
+        ->assertSee('fetchpriority="high"', false)
+        ->assertSee('Foto kegiatan dari database')
         ->assertSee('Artikel detail publik')
+        ->assertSee('Ringkasan artikel dari database')
+        ->assertSee($author->name)
+        ->assertSee($ortom->name)
+        ->assertSee($category->name)
+        ->assertSee(route('channels.show', $ortom->code))
+        ->assertSee(route('posts.category', $category->slug))
+        ->assertSee('7 pembaca')
         ->assertSee('Berita terkait untuk artikel')
         ->assertSee('Bagikan di WhatsApp')
+        ->assertSee(urlencode('Artikel detail publik '.route('posts.show', $post->slug)), false)
         ->assertSee(route('posts.tag', $tag->slug))
-        ->assertDontSee('<script>alert');
+        ->assertDontSee('<script>alert')
+        ->assertDontSee('PCM Bangkinang Kota Tetapkan Jadwal')
+        ->assertDontSee('Lazismu Kampar Salurkan 180 Paket');
 });
 
 it('serves channel and category/tag archives across Ortom scopes', function () {

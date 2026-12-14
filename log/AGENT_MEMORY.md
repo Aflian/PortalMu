@@ -4,15 +4,15 @@ File ini menyimpan konteks kerja berkelanjutan agar instance Claude Code berikut
 
 ## Status Proyek Saat Ini
 
-- **Fase**: Fase 3 (Portal Publik) selesai dan terverifikasi otomatis + HTTP; Fase 4 belum dimulai.
-- **Task tracker**: `task/TASK_TRACKER.md` memisahkan implementasi dari verifikasi manual; F3-01..F3-05 berstatus terverifikasi (F3-04 belum diuji browser).
-- **Verifikasi terbaru**: `php artisan test` lulus 49 tests/163 assertions (2 risky lama); Pint, PHPStan, dan Blade cache lulus. HTTP 200 untuk `/`, pencarian, `/kanal/PM`, `/kategori/{slug}`, `/tag/{slug}` (3 request berturut-turut) dan `/posts/{slug}` (2 request) memakai cache `database`; data uji sementara sudah dihapus.
-- **Progres**: F1-01..F1-13 dan F2-01..F2-09 implementasi dan tes otomatis lulus; F3-01..F3-05 selesai. Beranda, artikel, kanal, pencarian/filter, serta arsip kategori/tag memakai data `published` nyata tanpa data demo.
-- **Cache publik**: `app/Services/PublicCache.php` hanya menyimpan ID/array karena `config/cache.php` memakai `serializable_classes => false` (default Laravel 13). Jangan cache objek Eloquent/paginator. Indeks FULLTEXT `ft_posts_search` hanya dibuat di MySQL; SQLite memakai `LIKE`.
-- **Commit terakhir**: `d4cbc89 feat(rbac): tambah UI matriks peran dan permission (F1-11)`; perubahan sesudah commit itu belum di-commit.
+- **Fase**: Fase 1–5 selesai implementasi dan verifikasi otomatis; F6-01 selesai. Sisa F6-02 (uji beban), F6-03 (audit keamanan), F6-04 (backup/restore), dan F6-05 (UAT persona) masih terbuka.
+- **Task tracker**: `task/TASK_TRACKER.md` memisahkan implementasi dari verifikasi manual. F4-05, F4-07, dan F4-09 masih parsial; verifikasi F5-04..F5-07 serta F6-01 baru otomatis.
+- **Verifikasi terbaru**: `composer run test` lulus 59 tests/239 assertions (2 risky lama); Pint, PHPStan, `php artisan view:cache`, dan `php artisan test --compact tests/Feature/PublicHomeTest.php` (7 tests/62 assertions) lulus. Smoke HTTP `/` memakai kernel Laravel: status 200, 6 berita `published`, judul berita DB, label `hasil ditampilkan`, tautan `/data-kampar`, `/aset-wakaf`, dan `/kanal/{code}` tampil. Smoke HTTP `/posts/{slug}`: status 200, judul/Ortom dari database, 17 tautan internal valid, tidak ada string demo, CDN `@tailwindcss/browser@4` dan blok `@theme` tampil. Agregat statistik/aset bernilai 0 karena belum ada laporan/aset terverifikasi di DB lokal; tidak ada data uji baru yang ditambahkan.
+- **Progres**: Beranda `resources/views/welcome.blade.php` dan detail artikel `resources/views/posts/show.blade.php` sudah memakai data nyata dari database. Detail artikel menampilkan penulis, Ortom, kategori, tag, thumbnail, galeri, views dari `views_count` + buffer, related posts, dan share WhatsApp dari controller; tidak ada judul/tanggal/angka/gambar contoh yang tersisa. Empty state beranda membedakan “belum ada berita terbit” dan “tidak ada hasil filter”.
+- **Cache publik**: `app/Services/PublicCache.php` hanya menyimpan ID/array karena `config/cache.php` memakai `serializable_classes => false` (default Laravel 13). Jangan cache objek Eloquent/paginator. Ringkasan statistik/aset memakai cache `portal:kampar:summary` dan `portal:assets:summary` (24 jam, diinvalidasi saat verifikasi). Indeks FULLTEXT `ft_posts_search` hanya dibuat di MySQL; SQLite memakai `LIKE`. livewire/blaze tidak mengompilasi directive `@php(...)` inline dengan benar; gunakan blok `@php ... @endphp` penuh di Blade.
+- **Commit terakhir**: `9cea5e1 feat(portal): tambah modul AUM, agenda, statistik, aset, dan analitik`; perubahan sinkronisasi UI beranda dan detail artikel belum di-commit.
 - **Operasional**: scheduler butuh cron `schedule:run` tiap menit; queue jobs memakai `QUEUE_CONNECTION=database`, jalankan `php artisan queue:work`. Email nyata butuh SMTP/provider; `MAIL_MAILER=log` hanya mencatat.
-- **Belum diverifikasi manual di browser:** tab keyboard, CRUD user modal, role matrix simpan, reset email end-to-end.
-- **State Repo**: Laravel app, fondasi dan beberapa komponen CMS baru mulai tersedia.
+- **Belum diverifikasi manual di browser/UAT**: tampilan beranda di various viewport, alur peran (Kontributor, Editor MPI, Admin Ortom, Publik), tab keyboard, CRUD user modal, role matrix simpan, reset email end-to-end.
+- **State Repo**: file `.github/copilot-instructions.md` muncul sebagai untracked dan tidak terkait dengan pekerjaan ini; jangan ikut commit.
 
 ## Keputusan Arsitektur yang Telah Disepakati
 
@@ -30,7 +30,7 @@ File ini menyimpan konteks kerja berkelanjutan agar instance Claude Code berikut
 ## Stack & Tools Confirmed
 
 - PHP 8.3, Laravel 13, Livewire 4 + Blaze
-- Tailwind 4, Vite (vite-plus)
+- Tailwind 4 via CDN browser `https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4`; token di `<style type="text/tailwindcss"> @theme`, tanpa build Vite untuk Blade server-rendered. `welcome.blade.php` masih memakai Play CDN v3 dan belum dikonversi.
 - Pest, Pint, PHPStan/Larastan
 - SQLite (dev), MySQL utf8mb4 (prod)
 

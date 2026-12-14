@@ -24,6 +24,28 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-14 — Detail Artikel Diselaraskan dengan Data Database
+- **Konteks:** Halaman `resources/views/posts/show.blade.php` masih memakai judul berita, penulis, tanggal, gambar, dan tautan contoh setelah Fase 3. Permintaan pengguna: perbarui dan sesuaikan tampilan post view dengan data yang ada di database tanpa mengubah skema.
+- **Perubahan:**
+   - Detail artikel sepenuhnya memakai variabel dari `PublicPostController`: `post`, `relatedPosts`, `viewsCount`, `shareUrl`, dan `shareText`.
+   - Judul, ringkasan, penulis, tanggal terbit, Ortom, kategori, tag, thumbnail, galeri, jumlah pembaca, dan berita terkait berasal dari database; tautan kanal/kategori/tag/arsip mengarah ke route nyata.
+   - Konten demo, ticker hardcoded, tombol tanpa aksi, dan gambar Google dihapus. Tombol masuk kader menjadi tautan `login` atau `manage.dashboard` sesuai status auth.
+   - Kontras teks badge Ortom dihitung dari `badge_color` memakai luminansi WCAG; fokus keyboard memakai outline hijau konsisten; gambar diberi dimensi intrinsik, hero `fetchpriority="high"`, galeri `loading="lazy"`.
+   - Tes `PublicHomeTest` diperluas untuk memeriksa metadata DB, jumlah pembaca, galeri, thumbnail, share WhatsApp, dan tidak adanya string demo.
+   - Sesuai permintaan berikutnya, CDN Tailwind diselaraskan ke `https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4` (Tailwind 4 browser CDN). Token `DESIGN.md` dipindahkan dari `tailwind.config` ke blok `@theme`, termasuk `gutter-sm` yang sebelumnya tidak terdefinisi.
+- **Terdampak:** `resources/views/posts/show.blade.php`, `tests/Feature/PublicHomeTest.php`, `log/CHANGELOG.md`, `log/AGENT_MEMORY.md`, `task/TASK_TRACKER.md`.
+- **Verifikasi:** `php artisan test --compact tests/Feature/PublicHomeTest.php` lulus 7 tests/62 assertions; `composer run test` lulus 59 tests/239 assertions (2 risky lama); Pint, PHPStan, dan `php artisan view:cache` lulus. Smoke request `/posts/{slug}` via kernel Laravel: status 200, judul/Ortom dari database, 17 tautan internal semua valid, tidak ada string demo, CDN `@tailwindcss/browser@4` dan blok `@theme` tampil, Play CDN v3 tidak ada. Belum UAT browser/perangkat untuk mobile, keyboard, dan kontras visual aktual.
+
+### 2026-12-14 — Beranda Diselaraskan dengan Data Database
+- **Konteks:** Pengguna mengubah tampilan `resources/views/welcome.blade.php`. Konten contoh (judul, tanggal, views, angka statistik, dan rekap aset) perlu diganti dengan data nyata agar tidak menyesatkan.
+- **Perubahan:**
+  - `PublicHomeController` kini mengirim ringkasan statistik dan aset terverifikasi ke beranda memakai cache `portal:kampar:summary` dan `portal:assets:summary`, plus jumlah berita terbit.
+  - Beranda memakai berita `published` dari database untuk hero, tiga sorotan pendamping, ticker, dan feed; tautan mengarah ke artikel, kanal Ortom, dan halaman publik nyata.
+  - Filter pencarian memakai `GET` dengan `name`/`ortom`/`category` sesuai validasi controller; empty state membedakan “tidak ada berita terbit” dan “tidak ada hasil filter”.
+  - Menghapus kontrol filter JavaScript lama, kartu statis, angka demo, dan tautan anchor mati; mempertahankan bahasa visual yang dibuat pengguna.
+- **Terdampak:** `app/Http/Controllers/PublicHomeController.php`, `resources/views/welcome.blade.php`, `tests/Feature/PublicHomeTest.php`, `task/TASK_TRACKER.md`.
+- **Verifikasi:** `php artisan test --compact tests/Feature/PublicHomeTest.php` lulus 7 tests/49 assertions; `composer run test` lulus 59 tests/226 assertions (2 risky lama); Pint, PHPStan, dan `php artisan view:cache` lulus. Smoke request HTTP `/` via kernel Laravel menghasilkan 200 dengan judul berita, label hasil, dan tautan `/data-kampar`, `/aset-wakaf`, `/kanal/{code}` dari database. UAT browser/perangkat belum dilakukan.
+
 ### 2026-12-14 — Fase 3: Portal Publik (Beranda, Artikel, Kanal, Arsip)
 - **Konteks:** Menyelesaikan Fase 3 sesuai `PRD.md`/`DESIGN.md`: beranda, detail artikel, kanal Ortom, pencarian/filter, arsip kategori/tag.
 - **Perubahan:**
