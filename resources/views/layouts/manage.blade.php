@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dasbor') — {{ config('app.name') }}</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    @include('components.portal-theme')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
@@ -125,6 +126,10 @@
         </aside>
 
         <main class="min-w-0 p-4 sm:p-6 lg:p-8">
+            <div class="mb-5 flex min-h-11 items-center justify-between border-b border-[#BEC9BF] pb-3 lg:hidden">
+                <p class="text-sm font-bold text-[#181D19]">Panel Muhammadiyah</p>
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center rounded-md border border-[#BEC9BF] px-3 text-sm font-semibold text-[#006B3F]">Portal publik</a>
+            </div>
             @if (session('status'))
                 <p role="status" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">{{ session('status') }}</p>
             @endif

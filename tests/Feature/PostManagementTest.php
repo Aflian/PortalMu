@@ -64,6 +64,40 @@ it('allows admins to edit posts within their Ortom only', function () {
     $this->actingAs($admin)->putJson(route('manage.posts.update', $foreign->id), $payload)->assertForbidden();
 });
 
+it('shows CRUD actions and trash management in the post workspace', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $post = Post::query()->create([
+        'user_id' => $admin->id,
+        'ortom_id' => $pm->id,
+        'title' => 'Berita CRUD Lengkap',
+        'slug' => 'berita-crud-lengkap',
+        'status' => 'published',
+        'published_at' => now()->subMinute(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('manage.posts.index'))
+        ->assertOk()
+        ->assertSee('Berita CRUD Lengkap')
+        ->assertSee('Lihat')
+        ->assertSee('Hapus')
+        ->assertSee('Tempat sampah');
+
+    $this->actingAs($admin)
+        ->post(route('manage.posts.destroy', $post->id))
+        ->assertRedirect();
+
+    expect($post->fresh()->trashed())->toBeTrue();
+
+    $this->actingAs($admin)
+        ->get(route('manage.posts.index'))
+        ->assertOk()
+        ->assertSee('Berita CRUD Lengkap')
+        ->assertSee('Pulihkan')
+        ->assertSee('Hapus permanen');
+});
+
 it('counts a published view once per IP within 15 minutes and flushes counts', function () {
     $post = Post::query()->create([
         'user_id' => User::query()->where('email', 'superadmin@example.com')->value('id'),
@@ -123,6 +157,56 @@ it('serves only published posts to the public route', function () {
 
     $this->get(route('posts.show', $published->slug))->assertOk()->assertSee('Public');
     $this->get(route('posts.show', 'draft-test'))->assertNotFound();
+});
+
+it('creates new tags from comma-separated text while attaching existing tags', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+    $existing = Tag::query()->firstOrFail();
+
+    $response = $this->actingAs($admin)->postJson(route('manage.posts.store'), [
+        'ortom_id' => $pm->id,
+        'title' => 'Berita dengan tag baru',
+        'slug' => 'berita-dengan-tag-baru',
+        'category_id' => $category->id,
+        'tag_ids' => [$existing->id],
+        'new_tags' => 'Dakwah, Kader, dakwah',
+        'intent' => 'draft',
+    ]);
+
+    $response->assertCreated();
+
+    $post = Post::query()->withoutGlobalScope('ortom')->where('slug', 'berita-dengan-tag-baru')->firstOrFail();
+    expect(Tag::query()->whereRaw('LOWER(name) = ?', ['dakwah'])->count())->toBe(1);
+    expect($post->tags()->whereIn('tags.id', [$existing->id])->count())->toBe(1);
+    expect($post->tags()->whereRaw('LOWER(tags.name) = ?', ['dakwah'])->exists())->toBeTrue();
+    expect($post->tags()->whereRaw('LOWER(tags.name) = ?', ['kader'])->exists())->toBeTrue();
+});
+
+it('allows super admins and editor MPI to create posts by choosing an Ortom', function () {
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+
+    foreach (['superadmin@example.com', 'editor@example.com'] as $email) {
+        $admin = User::query()->where('email', $email)->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('manage.posts.create'))
+            ->assertOk()
+            ->assertSee('Pilih Ortom');
+
+        $slug = 'lintas-ortom-'.str($email)->before('@')->toString();
+        $this->actingAs($admin)->postJson(route('manage.posts.store'), [
+            'ortom_id' => $pm->id,
+            'title' => 'Berita lintas Ortom '.$email,
+            'slug' => $slug,
+            'category_id' => $category->id,
+            'intent' => 'draft',
+        ])->assertCreated()->assertJson(['slug' => $slug]);
+
+        expect(Post::query()->withoutGlobalScope('ortom')->where('slug', $slug)->value('ortom_id'))->toBe($pm->id);
+    }
 });
 
 it('renders the user and role management views for permitted administrators', function () {

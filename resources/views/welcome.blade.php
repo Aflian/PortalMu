@@ -2,7 +2,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ config('app.name') }} — PCM Bangkinang Kota, Kab. Kampar</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  @include('components.portal-theme')
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
@@ -141,62 +142,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
-  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="flex min-h-screen flex-col">
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
-      <div class="max-w-7xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
-        <!-- Brand Logo Left -->
-        <a href="{{ route('home') }}" class="flex items-center gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muhammadiyah-green rounded-sm">
-          <!-- Muhammadiyah Sunburst Emblem SVG -->
-          <svg class="w-10 h-10 text-muhammadiyah-green shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <circle cx="24" cy="24" r="9" fill="currentColor"></circle>
-            <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-              <line x1="24" y1="3" x2="24" y2="11"></line>
-              <line x1="24" y1="37" x2="24" y2="45"></line>
-              <line x1="3" y1="24" x2="11" y2="24"></line>
-              <line x1="37" y1="24" x2="45" y2="24"></line>
-              <line x1="9.15" y1="9.15" x2="14.8" y2="14.8"></line>
-              <line x1="33.2" y1="33.2" x2="38.85" y2="38.85"></line>
-              <line x1="38.85" y1="9.15" x2="33.2" y2="14.8"></line>
-              <line x1="14.8" y1="33.2" x2="9.15" y2="38.85"></line>
-              <line x1="15.9" y1="4.6" x2="18.9" y2="11.9"></line>
-              <line x1="29.1" y1="36.1" x2="32.1" y2="43.4"></line>
-              <line x1="4.6" y1="32.1" x2="11.9" y2="29.1"></line>
-              <line x1="36.1" y1="18.9" x2="43.4" y2="15.9"></line>
-              <line x1="32.1" y1="4.6" x2="29.1" y2="11.9"></line>
-              <line x1="18.9" y1="36.1" x2="15.9" y2="43.4"></line>
-              <line x1="4.6" y1="15.9" x2="11.9" y2="18.9"></line>
-              <line x1="36.1" y1="29.1" x2="43.4" y2="32.1"></line>
-            </g>
-            <circle cx="24" cy="24" r="5" fill="#FFFFFF"></circle>
-          </svg>
-          <div class="flex flex-col">
-            <span data-design-text-token="title-sm" class="font-title text-title-sm text-muhammadiyah-green leading-tight">Muhammadiyah</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant leading-tight">Bangkinang Kota</span>
-          </div>
-        </a>
-
-        <!-- Primary Navigation Links -->
-        <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-gutter-lg">
-          <a href="{{ route('home') }}" class="font-label text-label-lg {{ request()->routeIs('home') ? 'text-muhammadiyah-green border-b-2 border-muhammadiyah-green' : 'text-light-on-surface hover:text-muhammadiyah-green' }} py-1">Beranda</a>
-          <a href="{{ route('home') }}#kanal-ortom" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Kanal Ortom</a>
-          <a href="{{ route('public.map') }}" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Peta AUM</a>
-          <a href="{{ route('public.statistics') }}" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Data Kampar</a>
-          <a href="{{ route('public.assets') }}" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Aset &amp; Wakaf</a>
-          <a href="{{ route('public.agenda') }}" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Agenda</a>
-          <a href="{{ route('public.documents') }}" class="font-label text-label-lg text-light-on-surface hover:text-muhammadiyah-green transition-colors duration-state-change py-1">Pustaka</a>
-        </nav>
-
-        <div class="flex items-center gap-gutter-sm shrink-0">
-          @auth
-            <a href="{{ route('manage.dashboard') }}" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm bg-muhammadiyah-green text-on-muhammadiyah-green font-label text-label-lg hover:bg-light-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muhammadiyah-green">Dasbor</a>
-          @else
-            <a href="{{ route('login') }}" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm bg-muhammadiyah-green text-on-muhammadiyah-green font-label text-label-lg hover:bg-light-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muhammadiyah-green">Masuk Kader</a>
-          @endauth
-        </div>
-      </div>
-    </header>
+    <x-public-header active="home" />
 
     <!-- Slim Breaking News Ticker Bar -->
     <div class="bg-light-surface-container-low border-b border-light-outline-variant">

@@ -24,7 +24,8 @@
     <meta name="twitter:card" content="summary">
   @endif
 
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  @include('components.portal-theme')
   <style type="text/tailwindcss">
     @theme {
       --color-muhammadiyah-green: #006B3F;
@@ -125,65 +126,8 @@
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
   <a href="#isi-artikel" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-muhammadiyah-green focus:px-4 focus:py-2 focus:font-label focus:text-label-md focus:text-on-muhammadiyah-green">Lewati ke isi artikel</a>
 
-  @php
-    $nav = [
-      ['label' => 'Beranda', 'url' => route('home')],
-      ['label' => 'Peta AUM', 'url' => route('public.map')],
-      ['label' => 'Data Kampar', 'url' => route('public.statistics')],
-      ['label' => 'Aset & Wakaf', 'url' => route('public.assets')],
-      ['label' => 'Agenda', 'url' => route('public.agenda')],
-      ['label' => 'Pustaka', 'url' => route('public.documents')],
-    ];
-  @endphp
-
   <div class="flex min-h-screen flex-col">
-    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest">
-      <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-gutter-md px-page-margin">
-        <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-3 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muhammadiyah-green">
-          <svg class="h-9 w-9 shrink-0 text-muhammadiyah-green" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <circle cx="24" cy="24" r="9" fill="currentColor"></circle>
-            <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-              <line x1="24" y1="3" x2="24" y2="11"></line>
-              <line x1="24" y1="37" x2="24" y2="43"></line>
-              <line x1="3" y1="24" x2="11" y2="24"></line>
-              <line x1="37" y1="24" x2="45" y2="24"></line>
-              <line x1="9.15" y1="9.15" x2="14.8" y2="14.8"></line>
-              <line x1="33.2" y1="9.15" x2="38.85" y2="3.5"></line>
-              <line x1="38.85" y1="9.15" x2="33.2" y2="3.5"></line>
-              <line x1="14.8" y1="33.2" x2="9.15" y2="38.85"></line>
-            </g>
-            <circle cx="24" cy="24" r="5" fill="#FFFFFF"></circle>
-          </svg>
-          <span class="flex flex-col leading-tight">
-            <span class="font-title text-title-sm text-muhammadiyah-green">Muhammadiyah</span>
-            <span class="font-label text-label-sm text-light-on-surface-variant">Bangkinang Kota</span>
-          </span>
-        </a>
-
-        <nav aria-label="Navigasi Utama" class="hidden items-center gap-gutter-lg lg:flex">
-          @foreach ($nav as $item)
-            <a href="{{ $item['url'] }}" class="inline-flex min-h-11 items-center font-label text-label-lg text-light-on-surface-variant hover:text-muhammadiyah-green">{{ $item['label'] }}</a>
-          @endforeach
-        </nav>
-
-        <div class="flex shrink-0 items-center gap-gutter-sm">
-          <a href="{{ route('home') }}#berita-terbaru" class="inline-flex min-h-11 items-center rounded-sm px-3 font-label text-label-md text-light-on-surface-variant hover:text-muhammadiyah-green">Warta terbaru</a>
-          @auth
-            <a href="{{ route('manage.dashboard') }}" class="inline-flex min-h-11 items-center rounded-sm bg-muhammadiyah-green px-4 font-label text-label-md text-on-muhammadiyah-green hover:bg-light-on-primary-container">Dasbor</a>
-          @else
-            <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-sm bg-muhammadiyah-green px-4 font-label text-label-md text-on-muhammadiyah-green hover:bg-light-on-primary-container">Masuk Kader</a>
-          @endauth
-        </div>
-      </div>
-
-      <nav aria-label="Navigasi Ringkas" class="border-t border-light-outline-variant lg:hidden">
-        <div class="mx-auto flex max-w-7xl gap-gutter-lg overflow-x-auto px-page-margin py-1">
-          @foreach ($nav as $item)
-            <a href="{{ $item['url'] }}" class="inline-flex min-h-11 shrink-0 items-center font-label text-label-md text-light-on-surface-variant hover:text-muhammadiyah-green">{{ $item['label'] }}</a>
-          @endforeach
-        </div>
-      </nav>
-    </header>
+    <x-public-header />
 
     <main id="isi-artikel" class="flex-1">
       <div class="mx-auto max-w-7xl px-page-margin py-gutter-lg">
@@ -340,28 +284,7 @@
       </div>
     </main>
 
-    <footer class="mt-auto bg-muhammadiyah-green text-on-muhammadiyah-green">
-      <div class="mx-auto max-w-7xl px-page-margin py-gutter-xl">
-        <div class="grid gap-gutter-lg md:grid-cols-12">
-          <div class="md:col-span-6">
-            <p class="font-title text-title-md">Portal Berita Muhammadiyah Bangkinang Kota</p>
-            <p class="mt-1 font-body text-body-sm text-on-muhammadiyah-green/85">Pimpinan Cabang Muhammadiyah Bangkinang Kota, Kabupaten Kampar.</p>
-          </div>
-          <nav aria-label="Navigasi Footer" class="md:col-span-6">
-            <h2 class="font-label text-label-lg">Navigasi Portal</h2>
-            <ul class="mt-2 grid grid-cols-2 gap-2 font-body text-body-sm text-on-muhammadiyah-green/85">
-              @foreach ($nav as $item)
-                <li><a href="{{ $item['url'] }}" class="inline-flex min-h-11 items-center hover:underline">{{ $item['label'] }}</a></li>
-              @endforeach
-              <li><a href="{{ route('home') }}#kanal-ortom" class="inline-flex min-h-11 items-center hover:underline">Kanal Ortom</a></li>
-            </ul>
-          </nav>
-        </div>
-        <div class="mt-gutter-lg border-t border-on-muhammadiyah-green/20 pt-4">
-          <p class="font-body text-body-sm text-on-muhammadiyah-green/80">© {{ date('Y') }} PCM Bangkinang Kota, Kabupaten Kampar, Riau.</p>
-        </div>
-      </div>
-    </footer>
+    <x-public-footer />
   </div>
 
   <script>

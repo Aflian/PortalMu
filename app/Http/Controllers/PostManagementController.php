@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\MediaFile;
+use App\Models\Ortom;
 use App\Models\Post;
 use App\Models\PostWorkflowLog;
 use App\Models\Tag;
@@ -13,7 +14,9 @@ use App\Notifications\PostSubmittedForReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -33,19 +36,28 @@ class PostManagementController extends Controller
         $tags = Tag::query()->orderBy('name')->get();
         $manageablePosts = Post::query()->withTrashed()->with('author')->whereIn('status', ['draft', 'revision'])->orderByDesc('updated_at')->paginate(10, ['*'], 'drafts_page');
         $reviewQueue = Post::query()->where('status', 'pending')->with(['author', 'ortom'])->orderBy('created_at')->paginate(10, ['*'], 'queue_page');
+        $trashedPosts = Post::query()->withoutGlobalScope('ortom')->onlyTrashed()->with(['author', 'ortom'])->latest('deleted_at');
+        if (! $user->hasPermission('berita.ubah_ortom') && $user->role?->name !== 'super-admin' && $user->role?->name !== 'editor-mpi') {
+            $trashedPosts->where('ortom_id', $user->ortom_id);
+        } elseif ($user->role?->name === 'admin-ortom') {
+            $trashedPosts->where('ortom_id', $user->ortom_id);
+        }
+        $trashedPosts = $trashedPosts->paginate(10, ['*'], 'trashed_page');
 
-        return view('manage.posts.index', compact('posts', 'categories', 'tags', 'manageablePosts', 'reviewQueue', 'user'));
+        return view('manage.posts.index', compact('posts', 'categories', 'tags', 'manageablePosts', 'reviewQueue', 'trashedPosts', 'user'));
     }
 
     public function create(Request $request): View
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->hasPermission('berita.buat'), 403);
-        abort_unless($user->ortom_id !== null, 403);
 
         return view('manage.posts.create', [
             'categories' => Category::query()->orderBy('sort_order')->orderBy('name')->get(),
             'tags' => Tag::query()->orderBy('name')->get(),
+            'ortoms' => in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)
+                ? Ortom::query()->active()->orderBy('name')->get(['id', 'name'])
+                : collect(),
         ]);
     }
 
@@ -72,15 +84,19 @@ class PostManagementController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->hasPermission('berita.buat'), 403);
-        abort_unless($user->ortom_id !== null, 403);
 
+        $isGlobal = in_array($user->role?->name, ['super-admin', 'editor-mpi'], true);
         $data = $request->validate([
+            'ortom_id' => $isGlobal
+                ? ['required', Rule::exists('ortoms', 'id')->where('is_active', true)]
+                : ['nullable'],
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('posts', 'slug')],
             'excerpt' => ['nullable', 'string', 'max:1000'],
             'category_id' => ['required', 'exists:categories,id'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'new_tags' => ['nullable', 'string', 'max:1000'],
             'content' => ['nullable', 'string', 'max:2000000'],
             'published_at' => ['nullable', 'date'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -94,8 +110,11 @@ class PostManagementController extends Controller
             ? $request->file('thumbnail')->store('posts', 'public')
             : null;
 
+        $ortomId = $isGlobal ? (int) $data['ortom_id'] : (int) $user->ortom_id;
+        abort_unless($ortomId > 0, 403);
+
         $post = $user->posts()->create([
-            'ortom_id' => $user->ortom_id,
+            'ortom_id' => $ortomId,
             'category_id' => $data['category_id'],
             'title' => $data['title'],
             'slug' => $slug,
@@ -105,7 +124,9 @@ class PostManagementController extends Controller
             'published_at' => ($data['intent'] === 'submit' && ($data['published_at'] ?? null)) ? $data['published_at'] : ($data['published_at'] ?? null),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ]);
-        $post->tags()->sync($data['tag_ids'] ?? []);
+        $tagIds = $data['tag_ids'] ?? [];
+        $tagIds = array_values(array_unique(array_merge($tagIds, $this->createTagsFromText($data['new_tags'] ?? null))));
+        $post->tags()->sync($tagIds);
 
         // Kirim notifikasi dan catat transisi awal ketika naskah diajukan ke redaksi.
         if ($data['intent'] === 'submit') {
@@ -148,6 +169,7 @@ class PostManagementController extends Controller
             'category_id' => ['sometimes', 'required', 'exists:categories,id'],
             'tag_ids' => ['sometimes', 'array'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'new_tags' => ['nullable', 'string', 'max:1000'],
             'content' => ['nullable', 'string', 'max:2000000'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
@@ -174,8 +196,10 @@ class PostManagementController extends Controller
             $update['thumbnail_path'] = $request->file('thumbnail')->store('posts', 'public');
         }
         $post->update($update);
-        if (isset($data['tag_ids'])) {
-            $post->tags()->sync($data['tag_ids']);
+        if (array_key_exists('tag_ids', $data) || array_key_exists('new_tags', $data)) {
+            $tagIds = $data['tag_ids'] ?? [];
+            $tagIds = array_values(array_unique(array_merge($tagIds, $this->createTagsFromText($data['new_tags'] ?? null))));
+            $post->tags()->sync($tagIds);
         }
         if ($request->hasFile('thumbnail') && $oldThumbnail) {
             Storage::delete(MediaFile::normalizePath($oldThumbnail));
@@ -184,6 +208,40 @@ class PostManagementController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => 'Berita diperbarui.'])
             : back()->with('status', 'Berita diperbarui.');
+    }
+
+    /** @return array<int, int> */
+    private function createTagsFromText(?string $text): array
+    {
+        if (! $text) {
+            return [];
+        }
+
+        $ids = [];
+        foreach (preg_split('/[,;]+/', $text) ?: [] as $name) {
+            $name = trim($name);
+            if ($name === '') {
+                continue;
+            }
+            $name = Str::limit($name, 80, '');
+
+            $tag = Tag::query()->whereRaw('LOWER(name) = ?', [Str::lower($name)])->first();
+            if (! $tag) {
+                $baseSlug = Str::slug($name) ?: 'tag';
+                $slug = $baseSlug;
+                $suffix = 2;
+                while (Tag::query()->where('slug', $slug)->exists()) {
+                    $slug = $baseSlug.'-'.$suffix;
+                    $suffix++;
+                }
+                $tag = Tag::query()->create(['name' => $name, 'slug' => $slug]);
+                Cache::forget('portal:tags:popular');
+            }
+
+            $ids[] = (int) $tag->id;
+        }
+
+        return $ids;
     }
 
     public function destroy(Request $request, string $postId): RedirectResponse|JsonResponse

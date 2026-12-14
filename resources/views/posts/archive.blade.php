@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $taxonomy->name }} | Arsip Berita</title>
     <meta name="description" content="Arsip berita {{ $taxonomy->name }} yang telah diterbitkan oleh redaksi Muhammadiyah Bangkinang Kota.">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    @include('components.portal-theme')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
@@ -18,12 +19,7 @@
     </style>
 </head>
 <body class="min-h-screen bg-[#F6FBF4] text-[#181D19]">
-    <header class="border-b border-[#BEC9BF] bg-white">
-        <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="font-semibold text-[#006B3F] underline-offset-4 hover:underline">Portal Muhammadiyah Bangkinang Kota</a>
-            <a href="{{ route('home') }}#berita-terbaru" class="min-h-11 inline-flex items-center text-sm font-semibold text-[#3F4941] underline underline-offset-4 hover:text-[#006B3F]">Beranda</a>
-        </div>
-    </header>
+    <x-public-header active="home" />
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <header class="border-b border-[#BEC9BF] pb-5">
             <p class="text-xs font-bold uppercase tracking-wide text-[#006B3F]">{{ $type === 'category' ? 'Kategori berita' : 'Tag berita' }}</p>
@@ -59,5 +55,6 @@
             </div>
         @endif
     </main>
+    <x-public-footer />
 </body>
 </html>
