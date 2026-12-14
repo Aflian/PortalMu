@@ -66,9 +66,13 @@
                     <span class="flex flex-col"><span class="text-sm font-bold leading-tight text-muhammadiyah-green">Muhammadiyah</span><span class="text-[11px] font-bold leading-tight text-light-on-surface-variant">Bangkinang Kota</span></span>
                 </a>
                 <nav aria-label="Navigasi utama" class="order-3 flex w-full items-center gap-5 overflow-x-auto whitespace-nowrap pb-1 text-sm font-semibold lg:order-2 lg:w-auto lg:pb-0">
-                    <a href="#beranda" class="py-2 text-muhammadiyah-green">Beranda</a>
+                    <a href="{{ route('home') }}" class="py-2 text-muhammadiyah-green">Beranda</a>
                     <a href="#kanal-ortom" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Kanal unit</a>
-                    <a href="#berita-terbaru" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Warta terbaru</a>
+                    <a href="{{ route('public.map') }}" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Peta AUM</a>
+                    <a href="{{ route('public.agenda') }}" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Agenda</a>
+                    <a href="{{ route('public.documents') }}" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Pustaka</a>
+                    <a href="{{ route('public.statistics') }}" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Data Kampar</a>
+                    <a href="{{ route('public.assets') }}" class="py-2 text-light-on-surface hover:text-muhammadiyah-green">Aset Wakaf</a>
                 </nav>
                 @auth
                     <a href="{{ route('manage.dashboard') }}" class="order-2 inline-flex min-h-11 items-center rounded-sm bg-muhammadiyah-green px-4 py-2 text-sm font-semibold text-white hover:bg-[#004F2F] lg:order-3">Panel kader</a>

@@ -40,5 +40,11 @@ class DatabaseSeeder extends Seeder
             ['email' => 'editor@example.com'],
             ['name' => 'Editor MPI', 'nbm' => 'NBM-200001', 'password' => 'password', 'role_id' => Role::query()->where('name', 'editor-mpi')->value('id'), 'is_active' => true],
         );
+
+        if (app()->environment('local')) {
+            $this->call([
+                PostSeeder::class,
+            ]);
+        }
     }
 }

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Peta AUM | Muhammadiyah Bangkinang Kota</title>
+    <meta name="description" content="Peta interaktif sebaran Amal Usaha Muhammadiyah di Bangkinang Kota.">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        body { font-family: "Instrument Sans", sans-serif; background: #F6FBF4; color: #181D19; }
+        .font-display { font-family: "Playfair Display", serif; }
+        .leaflet-popup-content-wrapper { border-radius: 12px; }
+        a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="border-b border-[#BEC9BF]/60 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+            <a href="{{ route('home') }}" class="flex items-center gap-3">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#006837] text-sm font-bold text-white">M</span>
+                <span class="leading-tight"><span class="block text-sm font-bold text-[#006837]">Muhammadiyah</span><span class="block text-xs text-slate-600">Bangkinang Kota</span></span>
+            </a>
+            <nav class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700">
+                <a href="{{ route('home') }}" class="hover:text-[#006837]">Beranda</a>
+                <a href="{{ route('public.agenda') }}" class="hover:text-[#006837]">Agenda</a>
+                <a href="{{ route('public.documents') }}" class="hover:text-[#006837]">Pustaka</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#006837]">Peta Amal Usaha</p>
+        <h1 class="font-display mt-2 text-3xl font-bold sm:text-4xl">Sebaran AUM Bangkinang Kota</h1>
+        <p class="mt-3 max-w-2xl text-slate-600">Temukan masjid, sekolah, klinik, dan amal usaha Muhammadiyah yang telah terverifikasi. Klik titik untuk melihat detail dan rute.</p>
+
+        <div class="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[220px_220px_1fr] md:items-end">
+            <div>
+                <label for="filter-category" class="block text-sm font-semibold text-slate-800">Jenis AUM</label>
+                <select id="filter-category" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Semua jenis</option>
+                    @foreach ($categories as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="filter-kelurahan" class="block text-sm font-semibold text-slate-800">Kelurahan</label>
+                <select id="filter-kelurahan" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Semua kelurahan</option>
+                    @foreach ($kelurahans as $kelurahan)
+                        <option value="{{ $kelurahan }}">{{ $kelurahan }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <p id="map-status" class="text-sm text-slate-500 md:pb-2">Memuat lokasi terverifikasi…</p>
+        </div>
+
+        <div id="aum-map" class="mt-6 h-[68vh] min-h-[420px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm"></div>
+        <p class="mt-3 text-xs text-slate-500">Data peta © OpenStreetMap contributors. Hanya lokasi AUM yang telah diverifikasi yang ditampilkan.</p>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+    (() => {
+        const map = L.map('aum-map').setView([0.3405, 101.0247], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+        const layer = L.layerGroup().addTo(map);
+        const status = document.getElementById('map-status');
+        const category = document.getElementById('filter-category');
+        const kelurahan = document.getElementById('filter-kelurahan');
+        const geojsonUrl = @json(route('public.map.geojson'));
+        const postsBase = @json(url('/peta-aum'));
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        async function load() {
+            status.textContent = 'Memuat lokasi terverifikasi…';
+            layer.clearLayers();
+            const params = new URLSearchParams();
+            if (category.value) params.set('category', category.value);
+            if (kelurahan.value) params.set('kelurahan', kelurahan.value);
+            const res = await fetch(geojsonUrl + (params.toString() ? '?' + params.toString() : ''), { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            const features = data.features || [];
+            if (features.length === 0) {
+                status.textContent = 'Belum ada lokasi terverifikasi untuk filter ini.';
+                return;
+            }
+            const bounds = [];
+            features.forEach((feature) => {
+                const [lng, lat] = feature.geometry.coordinates;
+                const p = feature.properties;
+                bounds.push([lat, lng]);
+                const marker = L.circleMarker([lat, lng], { radius: 9, color: p.ortom_color || '#006837', fillColor: p.ortom_color || '#006837', fillOpacity: 0.85, weight: 2 }).addTo(layer);
+                const popup = `
+                    <div style="min-width:220px">
+                        ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="${esc(p.name)}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px">` : ''}
+                        <p style="margin:0;font-size:11px;font-weight:700;color:#006837;text-transform:uppercase;letter-spacing:.04em">${esc(p.category_label || '')}</p>
+                        <h3 style="margin:4px 0 0;font-size:16px;font-weight:700;line-height:1.3">${esc(p.name)}</h3>
+                        <p style="margin:6px 0 0;font-size:12px;color:#475569">${esc([p.address, p.kelurahan].filter(Boolean).join(', ') || 'Alamat belum diisi')}</p>
+                        ${p.phone ? `<p style="margin:4px 0 0;font-size:12px;color:#475569">Kontak: ${esc(p.phone)}</p>` : ''}
+                        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                            <a href="${esc(p.maps_url)}" target="_blank" rel="noopener" style="display:inline-block;background:#006837;color:#fff;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">Rute</a>
+                        </div>
+                        <div id="related-${p.id}" style="margin-top:10px;font-size:12px;color:#64748b">Memuat berita terkait…</div>
+                    </div>`;
+                marker.bindPopup(popup);
+                marker.on('popupopen', async () => {
+                    const target = document.getElementById(`related-${p.id}`);
+                    if (!target || target.dataset.loaded) return;
+                    try {
+                        const r = await fetch(`${postsBase}/${p.id}/berita`, { headers: { 'Accept': 'application/json' } });
+                        const json = await r.json();
+                        const posts = json.posts || [];
+                        if (posts.length === 0) { target.textContent = 'Belum ada berita terkait.'; target.dataset.loaded = '1'; return; }
+                        target.innerHTML = '<p style="margin:0 0 6px;font-weight:700;color:#334155">Berita terkait</p>' + posts.map((post) => `<a href="${esc(post.url)}" style="display:block;color:#0B5FA5;text-decoration:none;margin-top:4px;line-height:1.35">${esc(post.title)}</a>`).join('');
+                        target.dataset.loaded = '1';
+                    } catch (e) {
+                        target.textContent = 'Berita terkait tidak dapat dimuat.';
+                    }
+                });
+            });
+            if (bounds.length > 0) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            status.textContent = `${features.length} lokasi terverifikasi ditampilkan.`;
+        }
+
+        category.addEventListener('change', load);
+        kelurahan.addEventListener('change', load);
+        load();
+    })();
+    </script>
+</body>
+</html>

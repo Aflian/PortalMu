@@ -59,6 +59,41 @@
                     <a href="{{ route('manage.posts.index') }}" class="{{ request()->routeIs('manage.posts.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
                         <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5A3.375 3.375 0 0 0 10.125 2.25H7.5A2.25 2.25 0 0 0 5.25 4.5v15A2.25 2.25 0 0 0 7.5 21.75h9.75A2.25 2.25 0 0 0 19.5 19.5v-5.25Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 12.75h7.5m-7.5 3h7.5m-7.5 3H12"/></svg> Berita
                     </a>
+                    @if ($manageUser && ($manageUser->hasPermission('aum.kelola') || $manageUser->hasPermission('aum.verifikasi')))
+                    <a href="{{ route('manage.aum.index') }}" class="{{ request()->routeIs('manage.aum.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg> Lokasi AUM
+                    </a>
+                    @endif
+                    @if ($manageUser && $manageUser->hasPermission('agenda.kelola'))
+                    <a href="{{ route('manage.events.index') }}" class="{{ request()->routeIs('manage.events.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 9h18M4.5 7.5h15A1.5 1.5 0 0 1 21 9v10.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5V9a1.5 1.5 0 0 1 1.5-1.5Z"/></svg> Agenda
+                    </a>
+                    @endif
+                    @if ($manageUser && $manageUser->hasPermission('dokumen.kelola'))
+                    <a href="{{ route('manage.documents.index') }}" class="{{ request()->routeIs('manage.documents.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-8.25A2.25 2.25 0 0 0 17.25 3.75H8.25L4.5 7.5v9.75A2.25 2.25 0 0 0 6.75 19.5h10.5A2.25 2.25 0 0 0 19.5 17.25v-3Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3.75V7.5H4.5M9 12.75h6M9 16.5h3.75"/></svg> Pustaka
+                    </a>
+                    @endif
+                    @if ($manageUser && ($manageUser->hasPermission('statistik.kirim') || $manageUser->hasPermission('statistik.verifikasi')))
+                    <a href="{{ route('manage.statistics.index') }}" class="{{ request()->routeIs('manage.statistics.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg> Statistik
+                    </a>
+                    @endif
+                    @if ($manageUser && $manageUser->hasPermission('kader.kelola'))
+                    <a href="{{ route('manage.cadres.index') }}" class="{{ request()->routeIs('manage.cadres.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg> Kader
+                    </a>
+                    @endif
+                    @if ($manageUser && ($manageUser->hasPermission('aset.kelola') || $manageUser->hasPermission('aset.verifikasi')))
+                    <a href="{{ route('manage.assets.index') }}" class="{{ request()->routeIs('manage.assets.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 0h.008v.008h-.008V7.5Z"/></svg> Aset
+                    </a>
+                    @endif
+                    @if ($manageUser && $manageUser->hasPermission('analitik.lihat'))
+                    <a href="{{ route('manage.analytics.index') }}" class="{{ request()->routeIs('manage.analytics.*') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
+                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18"/><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 14.25 3-3 3 3L19.5 8.25"/></svg> Analitik
+                    </a>
+                    @endif
                     @endif
                     @if ($manageUser && $manageUser->hasPermission('pengguna.kelola'))
                     <a href="{{ route('manage.users') }}" class="{{ request()->routeIs('manage.users') ? 'bg-[#006B3F] text-white' : 'text-[#F8FAFC]/80 hover:bg-white/10 hover:text-white' }} flex min-w-max items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-120 lg:w-full">
