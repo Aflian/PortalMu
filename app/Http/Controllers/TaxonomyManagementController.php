@@ -42,6 +42,7 @@ class TaxonomyManagementController extends Controller
             'sort_order' => $data['sort_order'] ?? 0,
         ]);
         Cache::forget('portal:categories');
+        Cache::forget('portal:home');
 
         return $request->expectsJson()
             ? response()->json(['id' => $category->id, 'message' => 'Kategori dibuat.'], 201)
@@ -62,6 +63,7 @@ class TaxonomyManagementController extends Controller
         }
         $category->update($data);
         Cache::forget('portal:categories');
+        Cache::forget('portal:home');
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Kategori diperbarui.'])
@@ -74,6 +76,7 @@ class TaxonomyManagementController extends Controller
         abort_if($category->posts()->exists(), 409, 'Kategori masih digunakan oleh berita.');
         $category->delete();
         Cache::forget('portal:categories');
+        Cache::forget('portal:home');
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Kategori dihapus.'])
@@ -125,6 +128,16 @@ class TaxonomyManagementController extends Controller
             : back()->with('status', 'Tag dihapus.');
     }
 
+    public function categoryArchive(Request $request, string $slug): View
+    {
+        return $this->archives($request, 'category', $slug);
+    }
+
+    public function tagArchive(Request $request, string $slug): View
+    {
+        return $this->archives($request, 'tag', $slug);
+    }
+
     public function archives(Request $request, string $type, string $slug): View
     {
         abort_unless(in_array($type, ['category', 'tag'], true), 404);
@@ -133,10 +146,12 @@ class TaxonomyManagementController extends Controller
             ? Category::query()->where('slug', $slug)->firstOrFail()
             : Tag::query()->where('slug', $slug)->firstOrFail();
         $postsQuery = Post::query()
+            ->withoutGlobalScope('ortom')
             ->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
-            ->with(['author:id,name', 'ortom:id,name,badge_color']);
+            ->with(['author:id,name', 'ortom:id,name,code,badge_color'])
+            ->select(['id', 'user_id', 'ortom_id', 'category_id', 'title', 'slug', 'excerpt', 'thumbnail_path', 'published_at']);
         $type === 'category'
             ? $postsQuery->where('category_id', $taxonomy->id)
             : $postsQuery->whereHas('tags', fn ($query) => $query->where('tags.id', $taxonomy->id));

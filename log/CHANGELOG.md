@@ -24,6 +24,77 @@ Aturan penulisan:
 
 ## Entri
 
+### 2026-12-14 — Fase 3: Portal Publik (Beranda, Artikel, Kanal, Arsip)
+- **Konteks:** Menyelesaikan Fase 3 sesuai `PRD.md`/`DESIGN.md`: beranda, detail artikel, kanal Ortom, pencarian/filter, arsip kategori/tag.
+- **Perubahan:**
+  - Beranda memakai cache `portal:home` 15 menit berisi ID berita (bukan objek Eloquent), filter `q` × `ortom` × `category`, cursor pagination, empty state, dan dukungan FULLTEXT MySQL `ft_posts_search` (fallback `LIKE` di SQLite).
+  - Detail artikel: meta OG/Twitter/`article:published_time`, related posts (kategori/Ortom/tag), galeri, tag, share WhatsApp, dan counter views buffered + guard anti-spam.
+  - Kanal Ortom `/kanal/{code}` (cache 30 menit) serta arsip `/kategori/{slug}` dan `/tag/{slug}` dengan cursor pagination.
+  - Cache publik dipusatkan di `app/Services/PublicCache.php` dan hanya menyimpan ID/array. Ini memperbaiki HTTP 500 "incomplete object" karena `config/cache.php` memakai `serializable_classes => false` (default Laravel 13); `WarmPublicCaches` kini memakai service yang sama.
+  - Migration `2026_12_14_120000_add_fulltext_index_to_posts_table.php` menambah indeks FULLTEXT hanya di MySQL.
+- **Terdampak:** `app/Services/PublicCache.php`, `app/Http/Controllers/PublicHomeController.php`, `PublicPostController.php`, `PublicChannelController.php`, `TaxonomyManagementController.php`, `app/Jobs/WarmPublicCaches.php`, `app/Models/Post.php`, `app/Models/Ortom.php`, `resources/views/welcome.blade.php`, `resources/views/posts/show.blade.php`, `resources/views/posts/archive.blade.php`, `resources/views/channels/show.blade.php`, `routes/web.php`, `tests/Feature/PublicHomeTest.php`, `task/TASK_TRACKER.md`.
+- **Verifikasi:** `php artisan test` 49 tests/163 assertions lulus (2 risky lama); Pint, PHPStan, dan Blade cache lulus; `php artisan migrate` menerapkan indeks FULLTEXT di MySQL lokal. HTTP nyata: `/`, `/?q=pelatihan`, `/kanal/PM`, `/kategori/dakwah`, `/tag/lazismu` 200 pada tiga request berturut-turut (database cache); `/posts/{slug}` 200 dua kali dengan OG/share (data uji sementara sudah dihapus). Cache `database` diuji lewat tes regresi `reads cached public pages back from a serializing cache store`.
+
+### 2026-12-14 — Penyamaan Ikon UI ke Heroicons
+- **Konteks:** Pengguna menetapkan Heroicons sebagai sistem ikon UI.
+- **Perubahan:** Mengganti Material Symbols pada navigasi panel dan placeholder gambar berita dengan SVG outline bergaya Heroicons; menghapus font CDN Material Symbols. Emblem Muhammadiyah tetap menggunakan SVG identitas.
+- **Terdampak:** `resources/views/layouts/manage.blade.php`, `resources/views/welcome.blade.php`, `DESIGN.md`.
+- **Verifikasi:** Blade cache, test suite, Pint, dan PHPStan dijalankan setelah perubahan.
+
+### 2026-12-14 — Beranda Publik Dinamis dan Penyelarasan UI Stitch
+- **Konteks:** Audit UI menemukan konten demo yang menyerupai berita/statistik nyata, tautan ke section yang belum tersedia, serta pemulihan akun yang masih bergaya lama.
+- **Perubahan:**
+  - Menghubungkan beranda dengan query berita `published`, filter keyword × Ortom × kategori, kanal aktif dari master Ortom, dan empty state.
+  - Menghapus statistik, views, tanggal, agenda, dan tautan contoh yang tidak punya sumber data/halaman nyata.
+  - Mempertahankan bahasa visual Stitch sesuai `DESIGN.md`: newsprint, hijau Muhammadiyah, Playfair Display, Instrument Sans, border hairline, serta interaksi ringan.
+  - Menyelaraskan dashboard, shell panel, login, dan halaman lupa/reset kata sandi; menambah focus state dan reduced-motion.
+  - Memperbarui design read/dials dan menandai F3-01 masih berjalan karena cache beranda 15 menit/invalidation belum diterapkan; pencarian serta cursor pagination sudah tersedia.
+- **Terdampak:** `PublicHomeController`, route `/`, `welcome.blade.php`, dashboard/auth/layouts, `DESIGN.md`, `PublicHomeTest`, task tracker.
+- **Verifikasi:** `php artisan test` 45/45 lulus, 130 assertions; `composer run lint:check`, `composer run types:check`, dan `php artisan view:cache` lulus; HTTP homepage, filter GET, dan login merespons 200.
+- **Batasan:** Pemeriksaan visual/browser dan perangkat nyata belum dilakukan; cache beranda 15 menit belum diterapkan. Halaman peta, agenda, statistik/aset, dan pustaka belum tersedia, karena itu tidak ditautkan dari beranda.
+
+### 2026-12-14 — Verifikasi dan Perbaikan UI Fase 1–2
+- **Konteks:** Audit Fase 2 menemukan pencatatan transisi moderasi yang belum konsisten dan editor rich-text belum memiliki toolbar/akses catatan revisi yang jelas.
+- **Perubahan:**
+  - Memperbaiki log workflow agar perubahan status tercatat dari status lama ke status baru dengan catatan revisi.
+  - Memastikan pengajuan berita mencatat transisi `draft -> pending` dan keputusan moderasi mencatat `pending -> published/revision/rejected`.
+  - Menambahkan banner catatan revisi pada edit berita, toolbar rich-text mobile-friendly, serta indikator konten aman pada halaman create/edit.
+  - Menggunakan skill `design` dan `ui-styling` untuk penyesuaian token serta pola UI Fase 1–2.
+- **Terdampak:** app/Models/Post.php, app/Http/Controllers/PostManagementController.php, views manage posts create/edit, tests/Feature/PostManagementTest.php.
+- **Verifikasi:** `php artisan migrate:fresh --seed` lulus; `php artisan test tests/Feature/PostManagementTest.php` lulus 14/14, 59 assertions; `php artisan test` lulus 42/42, 114 assertions; `composer run lint:check` dan `composer run types:check` lulus.
+- **Batasan:** Verifikasi browser/perangkat nyata belum dilakukan; 2 tes lama tetap ditandai risky oleh Pest.
+
+### 2026-12-14 — Penyeragaman UI Fase 1–2
+- **Konteks:** UI fase 1–2 masih memakai layout parsial yang berbeda antar halaman.
+- **Perubahan:**
+  - Menambahkan layout bersama `layouts/manage.blade.php` dan `layouts/auth.blade.php`.
+  - Menyeragamkan dashboard, login, lupa/reset password, pengguna, role/permission, daftar berita, dan form create/edit dengan token `DESIGN.md`.
+  - Memperbarui sidebar responsif, kartu, tabel, tombol, status, dialog pengguna, serta breakpoint mobile/tablet/desktop.
+  - Menyesuaikan Tiptap create/edit agar tetap berada dalam layout panel internal.
+- **Terdampak:** resources/views/layouts, auth, dan manage; test UI fase Auth/PostManagement.
+- **Verifikasi:** Auth + PostManagement 36/36 lulus, 101 assertions; `composer run lint:check`, `composer run types:check`, dan suite penuh 42/42 lulus, 114 assertions.
+
+### 2026-12-14 — UI Dasbor Internal Fase 1–2
+- **Konteks:** Dashboard `/manage` sebelumnya hanya mengembalikan JSON, sehingga UI belum mencerminkan workspace fase 1–2.
+- **Perubahan:**
+  - Menambahkan `DashboardController` untuk ringkasan akun aktif, pengajuan akun, status berita, antrean moderasi, dan berita terbaru.
+  - Menambahkan tampilan dashboard responsif beracuan `DESIGN.md` dengan sidebar topbar, kartu KPI, tabel berita, status alur, dan informasi cakupan peran.
+  - Menghubungkan navigasi dashboard ke pengguna, role/permission, dan pengelolaan berita berdasarkan hak akses.
+  - Menambahkan tes render dashboard untuk Super Admin dan Kontributor.
+- **Terdampak:** routes, DashboardController, Blade dashboard, PostManagementTest, task tracker.
+- **Verifikasi:** Dashboard test 1/1 lulus; `composer run lint:check`, `composer run types:check`, dan `php artisan test` (42/42, 114 assertions).
+
+### 2026-12-14 — Penyelesaian Gap Redaksi Fase 2
+- **Konteks:** Menyelesaikan F2-04 dan F2-05 yang masih belum selesai/parsial pada task tracker.
+- **Perubahan:**
+  - Menambahkan route serta view create/edit berita; field `content` Tiptap kini dikirim ke form.
+  - Menambahkan tautan "Tulis berita" pada panel redaksi dan memperbaiki validasi `published_at` saat kosong.
+  - Memastikan pengajuan berita membuat log `draft -> pending`; catatan keputusan moderasi disimpan pada `PostWorkflowLog`.
+  - Menambahkan migrasi tabel `notifications` untuk notifikasi database redaksi.
+  - Menambahkan test create/edit/submission dan penyimpanan catatan moderasi.
+- **Terdampak:** routes, PostManagementController, Post model, views posts, PostModerated notification, notifications migration, PostManagementTest, task tracker.
+- **Verifikasi:** `php artisan test tests/Feature/PostManagementTest.php` (13/13, 52 assertions); `composer run lint:check`, `composer run types:check`, dan `php artisan test` (41/41, 107 assertions); `/up` 200; route `/manage/posts/create` redirect 302 ke login saat belum autentikasi.
+
 ### 2026-12-13 — Perbaikan Celah Fase 1 dan Verifikasi
 - **Konteks:** Pengguna meminta perbaikan celah Fase 1; ditambahkan tes flow, isolasi, pemeliharaan dan respons UI.
 - **Perubahan:**

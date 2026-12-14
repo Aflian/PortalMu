@@ -97,8 +97,17 @@ class Ortom extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => cache()->forget('portal:ortoms:nav'));
-        static::deleted(fn () => cache()->forget('portal:ortoms:nav'));
-        static::restored(fn () => cache()->forget('portal:ortoms:nav'));
+        static::saved(function (): void {
+            cache()->forget('portal:ortoms:nav');
+            cache()->forget('portal:home');
+        });
+        static::deleted(function (): void {
+            cache()->forget('portal:ortoms:nav');
+            cache()->forget('portal:home');
+        });
+        static::restored(function (): void {
+            cache()->forget('portal:ortoms:nav');
+            cache()->forget('portal:home');
+        });
     }
 }

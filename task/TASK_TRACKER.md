@@ -43,11 +43,12 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 | F2-01 | Migrasi `posts` dengan status, `published_at`, `ortom_id`, `user_id`, soft delete | ✅ Done | Migrasi + model Post + relasi category/tag/author/ortom + tes scope |
 | F2-02 | Migrasi `categories`, `tags`, pivot `post_tag` | ✅ Done | Seeder kategori/tag + model Category/Tag/PostTag + relasi belongsToMany |
 | F2-03 | Media library: upload, konversi WebP (GD, max 1200px), cleanup uncommitted > 24 jam | ✅ Implementasi | ImageService (GD) + PostMedia model/migrasi + PostManagementController upload thumbnail + GC orphan media job |
-| F2-04 | `CreatePost`, `EditPost` (Blade + Alpine.js): rich text (Tiptap/TinyMCE), slug, afiliasi otomatis, schedule | ⏳ Belum | |
-| F2-05 | Alur moderasi: `draft → pending → revision → published/rejected`, log status | ⚠️ Parsial | Controller review() + PostWorkflowLog model/migrasi; butuh UI moderasi & notifikasi |
+| F2-04 | `CreatePost`, `EditPost` (Blade + Alpine.js): rich text (Tiptap/TinyMCE), slug, afiliasi otomatis, schedule | ✅ Terverifikasi | Route create/edit + view Tiptap + field `content` + afiliasi Ortom; tes `PostManagementTest` mencakup create, submit, edit |
+| F2-05 | Alur moderasi: `draft → pending → revision → published/rejected`, log status | ✅ Terverifikasi | Audit 2026-12-14: transisi dan catatan workflow diperbaiki; `PostManagementTest` 14/14, 59 assertions; suite penuh 42/42, 114 assertions; log `draft→pending` serta `pending→revision/published/rejected` teruji |
 | F2-06 | Tempat sampah 14 hari: restore / force delete, scheduled purge job | ✅ Terverifikasi | Soft delete 14 hari + restore/forceDelete + PurgeSoftDeletedPosts job + scheduler |
 | F2-07 | Kategori & tag management (Editor MPI) | ✅ Terverifikasi | TaxonomyManagementController + view + tes CRUD kategori/tag + UI arsip |
 | F2-08 | Media library: upload, konversi WebP, cleanup uncommitted > 24 jam | ✅ Terverifikasi | ImageService (GD) + PostMedia + PostManagementController upload + GC orphan media job |
+| F2-09 | Dasbor panel internal untuk fase 1–2 | ✅ Terverifikasi | Dashboard, auth, pengguna, role/permission, redaksi, dan form berita memakai layout responsif konsisten `DESIGN.md`; toolbar rich-text, catatan revisi, dan UI create/edit diperbarui dengan skill `design`/`ui-styling`; tes otomatis 42/42 lulus. UAT browser/perangkat belum dilakukan |
 
 ---
 
@@ -55,11 +56,11 @@ File ini melacak pekerjaan yang sudah dikerjakan, statusnya, dan catatan verifik
 
 | ID | Tugas | Status | Verifikasi |
 |---|---|---|---|
-| F3-01 | Beranda: Bento grid hero + feed, cache 15 menit, invalidate event-driven | ⏳ Belum | |
-| F3-02 | Detail artikel: meta SEO/OG, related posts, views counter buffered, share WA | ⏳ Belum | |
-| F3-03 | Kanal Ortom: URL `/kanal/{ortom}`, arsip 30 menit cache, eager load | ⏳ Belum | |
-| F3-04 | Pencarian & filter ganda (Ortom × Kategori), cursor pagination | ⏳ Belum | |
-| F3-05 | Kategori & Tag arsip pages | ⏳ Belum | |
+| F3-01 | Beranda editorial: sorotan + feed, cache 15 menit, invalidate event-driven | ✅ Terverifikasi | Cache `portal:home` menyimpan ID berita (15 menit) dan diinvalidasi oleh Post saved/deleted/restored, Ortom, taksonomi, dan `PublishScheduledPosts`; tes `PublicHomeTest` cek TTL/invalidasi; HTTP `/` 200 pada tiga request berturut-turut. |
+| F3-02 | Detail artikel: meta SEO/OG, related posts, views counter buffered, share WA | ✅ Terverifikasi | Meta OG/Twitter/`article:published_time`, related lintas kategori/Ortom/tag, share WhatsApp, views buffered via `post_view_guards`; tes metadata+share+views lintas Ortom lulus; HTTP `/posts/{slug}` 200 dua kali (cache `database`) dengan OG dan tombol share. |
+| F3-03 | Kanal Ortom: URL `/kanal/{ortom}`, arsip 30 menit cache, eager load | ✅ Terverifikasi | `/kanal/{code}` memakai cache ID halaman pertama 30 menit, cursor pagination, eager load author/kategori/Ortom; tes kanal + invalidasi cache lulus; HTTP 200 dua kali. |
+| F3-04 | Pencarian & filter ganda (Ortom × Kategori), cursor pagination | ✅ Terverifikasi otomatis | Filter `q` × `ortom` × `category`, FULLTEXT di MySQL (`ft_posts_search`) dan `LIKE` di SQLite, empty state, cursor pagination; tes filter kata di judul/isi lulus; HTTP `/?q=pelatihan` 200. Pengecekan browser/perangkat belum dilakukan. |
+| F3-05 | Kategori & Tag arsip pages | ✅ Terverifikasi | Route `/kategori/{slug}` dan `/tag/{slug}` dengan cursor pagination dan query lintas Ortom; tes arsip lulus; HTTP 200 untuk keduanya. |
 
 ---
 

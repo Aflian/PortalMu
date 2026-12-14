@@ -3,11 +3,14 @@
 use App\Jobs\FlushDocumentDownloadCounters;
 use App\Jobs\FlushPostViewCounters;
 use App\Jobs\GarbageCollectOrphanMedia;
+use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\Ortom;
 use App\Models\Permission;
 use App\Models\Post;
+use App\Models\PostWorkflowLog;
 use App\Models\Role;
+use App\Models\Tag;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -124,7 +127,7 @@ it('serves only published posts to the public route', function () {
 it('renders the user and role management views for permitted administrators', function () {
     $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
     $this->actingAs($admin)->get(route('manage.users'))->assertOk()->assertSee('Tambah pengguna');
-    $this->actingAs($admin)->get(route('manage.roles'))->assertOk()->assertSee('Role & Permission', false);
+    $this->actingAs($admin)->get(route('manage.roles'))->assertOk()->assertSee('Peran');
 
     $contributor = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
     $this->actingAs($contributor)->get(route('manage.roles'))->assertForbidden();
@@ -163,4 +166,95 @@ it('registers scheduler jobs through Laravel console route', function () {
         ->expectsOutputToContain('gc-orphan-media')
         ->expectsOutputToContain('prune-expired-reset-tokens')
         ->expectsOutputToContain('warm-public-caches');
+});
+
+it('renders create and edit post views and submits rich text content', function () {
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+    $tag = Tag::query()->firstOrFail();
+
+    $this->actingAs($author)
+        ->get(route('manage.posts.create'))
+        ->assertOk()
+        ->assertSee('Tulis berita')
+        ->assertSee('name="content"', false);
+
+    $this->actingAs($author)->postJson(route('manage.posts.store'), [
+        'title' => 'Naskah Tiptap',
+        'slug' => 'naskah-tiptap',
+        'excerpt' => 'Ringkasan',
+        'category_id' => $category->id,
+        'tag_ids' => [$tag->id],
+        'content' => '<p>Isi <strong>berita</strong></p>',
+        'intent' => 'submit',
+    ])->assertCreated();
+
+    $post = Post::query()->where('slug', 'naskah-tiptap')->firstOrFail();
+    expect($post->status)->toBe('pending')
+        ->and($post->content)->toBe('Isi berita')
+        ->and($post->tags()->whereKey($tag->id)->exists())->toBeTrue();
+
+    expect(PostWorkflowLog::query()
+        ->where('post_id', $post->id)
+        ->where('from_status', 'draft')
+        ->where('to_status', 'pending')
+        ->exists())->toBeTrue();
+
+    $editor = User::query()->where('email', 'editor@example.com')->firstOrFail();
+    $this->actingAs($editor)->putJson(route('manage.posts.review', $post->id), [
+        'decision' => 'revision',
+        'note' => 'Perbaiki isi',
+    ])->assertOk();
+
+    $this->actingAs($author)
+        ->get(route('manage.posts.edit', $post->id))
+        ->assertOk()
+        ->assertSee('name="content"', false);
+});
+
+it('stores moderation notes in the workflow log', function () {
+    $editor = User::query()->where('email', 'editor@example.com')->firstOrFail();
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $ortomId = $author->ortom_id;
+    $post = Post::query()->create([
+        'user_id' => $author->id,
+        'ortom_id' => $ortomId,
+        'title' => 'Perlu Revisi',
+        'slug' => 'perlu-revisi',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($editor)->putJson(route('manage.posts.review', $post->id), [
+        'decision' => 'revision',
+        'note' => 'Tambahkan sumber kegiatan',
+    ])->assertOk();
+
+    $post->refresh();
+    expect($post->status)->toBe('revision')
+        ->and($post->rejection_reason)->toBe('Tambahkan sumber kegiatan');
+
+    expect(PostWorkflowLog::query()
+        ->where('post_id', $post->id)
+        ->where('from_status', 'pending')
+        ->where('to_status', 'revision')
+        ->where('note', 'Tambahkan sumber kegiatan')
+        ->exists())->toBeTrue();
+});
+
+it('renders the role-aware management dashboard', function () {
+    $superAdmin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+
+    $this->actingAs($superAdmin)
+        ->get(route('manage.dashboard'))
+        ->assertOk()
+        ->assertSee('Selamat datang')
+        ->assertSee('Cakupan sistem')
+        ->assertSee('Peran');
+
+    $contributor = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $this->actingAs($contributor)
+        ->get(route('manage.dashboard'))
+        ->assertOk()
+        ->assertSee($contributor->ortom->name)
+        ->assertSee('Cakupan');
 });

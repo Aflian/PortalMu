@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\Post;
+use App\Models\PostWorkflowLog;
 use App\Models\Tag;
 use App\Models\User;
+use App\Notifications\PostModerated;
+use App\Notifications\PostSubmittedForReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +35,18 @@ class PostManagementController extends Controller
         $reviewQueue = Post::query()->where('status', 'pending')->with(['author', 'ortom'])->orderBy('created_at')->paginate(10, ['*'], 'queue_page');
 
         return view('manage.posts.index', compact('posts', 'categories', 'tags', 'manageablePosts', 'reviewQueue', 'user'));
+    }
+
+    public function create(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->hasPermission('berita.buat'), 403);
+        abort_unless($user->ortom_id !== null, 403);
+
+        return view('manage.posts.create', [
+            'categories' => Category::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'tags' => Tag::query()->orderBy('name')->get(),
+        ]);
     }
 
     public function edit(Request $request, string $postId): View
@@ -87,10 +102,27 @@ class PostManagementController extends Controller
             'excerpt' => $data['excerpt'] ?? null,
             'content' => strip_tags($data['content'] ?? ''),
             'thumbnail_path' => $thumbnailPath,
-            'published_at' => $data['published_at'] ?? null,
+            'published_at' => ($data['intent'] === 'submit' && ($data['published_at'] ?? null)) ? $data['published_at'] : ($data['published_at'] ?? null),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ]);
         $post->tags()->sync($data['tag_ids'] ?? []);
+
+        // Kirim notifikasi dan catat transisi awal ketika naskah diajukan ke redaksi.
+        if ($data['intent'] === 'submit') {
+            PostWorkflowLog::query()->create([
+                'post_id' => $post->id,
+                'user_id' => $user->id,
+                'from_status' => 'draft',
+                'to_status' => 'pending',
+            ]);
+
+            $editors = User::query()
+                ->whereHas('role', fn ($q) => $q->where('name', 'editor-mpi'))
+                ->get();
+            foreach ($editors as $editor) {
+                $editor->notify(new PostSubmittedForReview($post));
+            }
+        }
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Berita tersimpan.', 'slug' => $slug], 201)
@@ -119,6 +151,7 @@ class PostManagementController extends Controller
             'content' => ['nullable', 'string', 'max:2000000'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
+            'published_at' => ['nullable', 'date'],
         ]);
 
         $update = [
@@ -130,6 +163,11 @@ class PostManagementController extends Controller
         ];
         if (isset($data['category_id'])) {
             $update['category_id'] = $data['category_id'];
+        }
+        if ($data['intent'] === 'submit' && isset($data['published_at'])) {
+            $update['published_at'] = $data['published_at'];
+        } elseif ($data['intent'] !== 'submit' && isset($data['published_at'])) {
+            $update['published_at'] = null;
         }
         $oldThumbnail = $post->thumbnail_path;
         if ($request->hasFile('thumbnail')) {
@@ -219,6 +257,11 @@ class PostManagementController extends Controller
             'rejection_reason' => in_array($data['decision'], ['revision', 'rejected'], true) ? ($data['note'] ?? null) : null,
             'reviewed_by' => $user->id,
         ]);
+
+        // Catatan ditautkan ke PostWorkflowLog oleh event updated model.
+
+        // Send notification to the author
+        $post->author->notify(new PostModerated($post, $data['decision'], $data['note'] ?? null));
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Keputusan moderasi disimpan.'])

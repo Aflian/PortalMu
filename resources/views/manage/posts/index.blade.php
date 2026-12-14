@@ -1,86 +1,70 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Redaksi Berita — {{ config('app.name') }}</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="min-h-screen bg-slate-50 p-4 text-slate-900 sm:p-8">
-<main class="mx-auto max-w-6xl space-y-6">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 class="text-2xl font-bold">Redaksi berita</h1><p class="text-sm text-slate-600">Kelola naskah dan moderasi.</p></div>
-        <a href="{{ route('manage.dashboard') }}" class="underline text-emerald-800">Dashboard</a>
-    </header>
-    @if (session('status'))<p role="status" class="rounded-xl bg-emerald-50 p-3 text-emerald-900">{{ session('status') }}</p>@endif
-    @if ($errors->any())<p role="alert" class="rounded-xl bg-red-50 p-3 text-red-800">{{ $errors->first() }}</p>@endif
+@extends('layouts.manage')
+@section('title', 'Redaksi Berita')
+@section('content')
+<header class="flex flex-wrap items-start justify-between gap-4">
+    <div><p class="text-sm font-bold text-[#0B5FA5]">Redaksi &amp; CMS</p><h1 class="mt-1 text-2xl font-extrabold sm:text-3xl">Redaksi berita</h1><p class="mt-2 text-sm text-slate-600">Kelola naskah dan alur moderasi.</p></div>
+    @if ($user->hasPermission('berita.buat'))<a href="{{ route('manage.posts.create') }}" class="rounded-xl bg-[#006837] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#064E3B]">+ Tulis berita</a>@endif
+</header>
 
-    @if ($user->hasPermission('berita.buat'))
-    <details class="rounded-2xl border bg-white p-5 shadow-sm">
-        <summary class="cursor-pointer text-lg font-semibold">Tulis berita</summary>
-        <form method="POST" action="{{ route('manage.posts.store') }}" enctype="multipart/form-data" class="mt-4 grid gap-4 sm:grid-cols-2">
-            @csrf
-            <div><label class="mb-1 block text-sm font-medium" for="title">Judul</label><input class="w-full rounded-xl border px-3 py-2.5" id="title" name="title" required maxlength="255"></div>
-            <div><label class="mb-1 block text-sm font-medium" for="slug">Slug (opsional)</label><input class="w-full rounded-xl border px-3 py-2.5" id="slug" name="slug"></div>
-            <div><label class="mb-1 block text-sm font-medium" for="category_id">Kategori</label><select class="w-full rounded-xl border px-3 py-2.5" id="category_id" name="category_id" required><option value="">Pilih kategori</option>@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select></div>
-            <div><label class="mb-1 block text-sm font-medium" for="tag_ids">Tag (Ctrl/Cmd untuk memilih banyak)</label><select class="w-full rounded-xl border px-3 py-2.5" id="tag_ids" name="tag_ids[]" multiple>@foreach ($tags as $tag)<option value="{{ $tag->id }}">{{ $tag->name }}</option>@endforeach</select></div>
-            <div class="sm:col-span-2"><label class="mb-1 block text-sm font-medium" for="excerpt">Ringkasan</label><textarea class="w-full rounded-xl border px-3 py-2.5" id="excerpt" name="excerpt" rows="2" maxlength="1000"></textarea></div>
-            <div class="sm:col-span-2"><label class="mb-1 block text-sm font-medium" for="content">Isi berita</label><textarea class="w-full rounded-xl border px-3 py-2.5" id="content" name="content" rows="8"></textarea><p class="mt-1 text-xs text-slate-500">Konten ditampilkan sebagai teks aman; HTML aktif tidak diizinkan.</p></div>
-            <div><label class="mb-1 block text-sm font-medium" for="thumbnail">Thumbnail (JPG, PNG, WebP; maks 5 MB)</label><input class="w-full rounded-xl border px-3 py-2.5" id="thumbnail" name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></div>
-            <div><label class="mb-1 block text-sm font-medium" for="published_at">Waktu publikasi (opsional)</label><input class="w-full rounded-xl border px-3 py-2.5" id="published_at" name="published_at" type="datetime-local"></div>
-            <div class="flex flex-wrap gap-2 sm:col-span-2"><button name="intent" value="draft" class="rounded-xl border px-4 py-2.5">Simpan Draft</button><button name="intent" value="submit" class="rounded-xl bg-emerald-800 px-4 py-2.5 font-semibold text-white">Ajukan ke Redaksi</button></div>
-        </form>
-    </details>
-    @endif
+@if ($user->hasPermission('berita.moderasi'))
+<section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">Antrean redaksi</h2><span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800">{{ $reviewQueue->total() }}</span></div>
+    <div class="mt-4 divide-y divide-slate-100">
+    @forelse ($reviewQueue as $post)
+        <article class="grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
+            <div><h3 class="font-bold">{{ $post->title }}</h3><p class="mt-1 text-sm text-slate-500">{{ $post->author->name }} · {{ $post->ortom->name }}</p></div>
+            <form
+                method="POST"
+                action="{{ route('manage.posts.review', $post->id) }}"
+                class="grid gap-2 sm:grid-cols-[150px_minmax(0,1fr)_auto]"
+            >
+                @csrf
+                @method('PUT')
+                <select name="decision" aria-label="Keputusan moderasi" class="rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option value="published">Terbitkan</option><option value="revision">Minta revisi</option><option value="rejected">Tolak</option></select>
+                <input name="note" aria-label="Catatan redaksi" placeholder="Catatan redaksi" class="rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                <button type="submit" class="rounded-xl bg-[#006837] px-3 py-2.5 text-sm font-bold text-white">Simpan</button>
+            </form>
+        </article>
+    @empty
+        <p class="py-6 text-center text-sm text-slate-500">Tidak ada naskah menunggu moderasi.</p>
+    @endforelse
+    </div>
+    <div class="mt-3">{{ $reviewQueue->links() }}</div>
+</section>
+@endif
 
-    @if ($user->hasPermission('berita.moderasi'))
-    <section class="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="text-lg font-semibold">Antrean redaksi</h2>
-        @forelse ($reviewQueue as $post)
-            <article class="flex flex-wrap items-start justify-between gap-4 border-b py-4 last:border-0">
-                <div><h3 class="font-semibold">{{ $post->title }}</h3><p class="text-sm text-slate-600">{{ $post->author->name }} · {{ $post->ortom->name }}</p></div>
-                <form method="POST" action="{{ route('manage.posts.review', $post->id) }}" class="flex flex-wrap gap-2">
-                    @csrf @method('PUT')
-                    <select name="decision" aria-label="Keputusan moderasi" class="rounded-lg border px-2 py-2"><option value="published">Terbitkan</option><option value="revision">Minta revisi</option><option value="rejected">Tolak</option></select>
-                    <input name="note" aria-label="Catatan redaksi" placeholder="Catatan" class="rounded-lg border px-2 py-2">
-                    <button class="rounded-lg bg-emerald-800 px-3 py-2 text-white">Simpan keputusan</button>
-                </form>
-            </article>
-        @empty <p class="mt-3 text-sm text-slate-600">Tidak ada naskah menunggu moderasi.</p> @endforelse
-        <div class="mt-3">{{ $reviewQueue->links() }}</div>
-    </section>
-    @endif
+@if ($user->hasPermission('berita.ubah_sendiri') || $user->hasPermission('berita.ubah_ortom'))
+<section class="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <h2 class="text-lg font-extrabold">Draft dan revisi</h2>
+    <div class="mt-4 divide-y divide-slate-100">
+    @forelse ($manageablePosts as $post)
+        <article class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="font-bold">{{ $post->title }}</p><p class="mt-1 text-xs font-medium text-slate-500">{{ ucfirst($post->status) }} · {{ $post->author->name }}</p></div>
+            <div class="flex flex-wrap gap-2">
+                @if ($post->user_id === $user->id || $user->hasPermission('berita.ubah_ortom'))<a class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-[#006837]" href="{{ route('manage.posts.edit', $post->id) }}">Edit</a>@endif
+                @if ($post->trashed())
+                    @if ($user->hasPermission('berita.ubah_ortom'))<form method="POST" action="{{ route('manage.posts.restore', $post->id) }}">@csrf<button class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">Pulihkan</button></form>@endif
+                @else
+                    <form method="POST" action="{{ route('manage.posts.destroy', $post->id) }}">@csrf<button class="rounded-xl border border-red-300 px-3 py-2 text-sm font-bold text-red-700">Hapus</button></form>
+                @endif
+            </div>
+        </article>
+    @empty
+        <p class="py-6 text-center text-sm text-slate-500">Tidak ada draft atau revisi.</p>
+    @endforelse
+    </div>
+    <div class="mt-3">{{ $manageablePosts->links() }}</div>
+</section>
+@endif
 
-    @if ($user->hasPermission('berita.ubah_sendiri') || $user->hasPermission('berita.ubah_ortom'))
-    <section class="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="text-lg font-semibold">Draft dan revisi</h2>
-        @forelse ($manageablePosts as $post)
-            <article class="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-0">
-                <div><p class="font-medium">{{ $post->title }}</p><p class="text-xs text-slate-500">{{ $post->status }} · {{ $post->author->name }}</p></div>
-                <div class="flex flex-wrap gap-2">
-                    @if ($post->user_id === $user->id || $user->hasPermission('berita.ubah_ortom'))<a class="rounded-lg border px-3 py-2 text-sm" href="{{ route('manage.posts.edit', $post->id) }}">Edit</a>@endif
-                    @if ($post->trashed())
-                        @if ($user->hasPermission('berita.ubah_ortom'))<form method="POST" action="{{ route('manage.posts.restore', $post->id) }}">@csrf<button class="rounded-lg border px-3 py-2 text-sm">Pulihkan</button></form>@endif
-                    @else
-                        <form method="POST" action="{{ route('manage.posts.destroy', $post->id) }}">@csrf<button class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-800">Hapus</button></form>
-                    @endif
-                </div>
-            </article>
-        @empty <p class="mt-3 text-sm text-slate-600">Tidak ada draft atau revisi.</p> @endforelse
-        <div class="mt-3">{{ $manageablePosts->links() }}</div>
-    </section>
-    @endif
-
-    <section class="overflow-hidden rounded-2xl border bg-white shadow-sm">
-        <h2 class="border-b p-5 text-lg font-semibold">Semua naskah yang dapat Anda lihat</h2>
-        <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm">
-            <thead class="bg-slate-100"><tr><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3">Ortom</th><th class="p-3">Penulis</th><th class="p-3">Status</th><th class="p-3">Aksi</th></tr></thead>
-            <tbody>@forelse ($posts as $post)
-                <tr class="border-t"><td class="p-3"><span class="font-medium">{{ $post->title }}</span><div class="text-xs text-slate-500">{{ $post->slug }}</div></td><td class="p-3">{{ $post->category?->name }}</td><td class="p-3">{{ $post->ortom?->name }}</td><td class="p-3">{{ $post->author?->name }}</td><td class="p-3">{{ $post->status }}</td><td class="p-3">@if ($post->status === 'published')<a class="underline text-emerald-800" href="{{ route('posts.show', $post->slug) }}">Lihat</a>@endif</td></tr>
-            @empty <tr><td colspan="6" class="p-5 text-slate-600">Belum ada berita.</td></tr> @endforelse</tbody>
-        </table></div>
-        <div class="p-4">{{ $posts->links() }}</div>
-    </section>
-</main>
-</body>
-</html>
+<section class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="border-b border-slate-100 px-5 py-4"><h2 class="text-lg font-extrabold">Semua naskah yang dapat Anda lihat</h2></div>
+    <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-5 py-3 font-semibold">Judul</th><th class="px-5 py-3 font-semibold">Kategori</th><th class="px-5 py-3 font-semibold">Ortom</th><th class="px-5 py-3 font-semibold">Penulis</th><th class="px-5 py-3 font-semibold">Status</th><th class="px-5 py-3 font-semibold">Aksi</th></tr></thead><tbody>
+    @forelse ($posts as $post)
+        <tr class="border-t border-slate-100"><td class="max-w-[260px] px-5 py-4"><p class="truncate font-bold">{{ $post->title }}</p><p class="mt-1 text-xs text-slate-500">{{ $post->slug }}</p></td><td class="px-5 py-4">{{ $post->category?->name ?? '—' }}</td><td class="px-5 py-4">{{ $post->ortom?->name }}</td><td class="px-5 py-4">{{ $post->author?->name }}</td><td class="px-5 py-4"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{{ $post->status }}</span></td><td class="px-5 py-4">@if ($post->status === 'published')<a class="font-bold text-[#006837] hover:underline" href="{{ route('posts.show', $post->slug) }}">Lihat</a>@endif</td></tr>
+    @empty
+        <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">Belum ada berita.</td></tr>
+    @endforelse
+    </tbody></table></div>
+    <div class="border-t border-slate-100 p-4">{{ $posts->links() }}</div>
+</section>
+@endsection

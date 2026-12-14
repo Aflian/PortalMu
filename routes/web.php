@@ -1,15 +1,22 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PostManagementController;
 use App\Http\Controllers\PostViewController;
+use App\Http\Controllers\PublicChannelController;
+use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicPostController;
 use App\Http\Controllers\RoleManagementController;
+use App\Http\Controllers\TaxonomyManagementController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', PublicHomeController::class)->name('home');
+Route::get('/kanal/{ortom}', [PublicChannelController::class, 'show'])->name('channels.show');
+Route::get('/kategori/{slug}', [TaxonomyManagementController::class, 'categoryArchive'])->name('posts.category');
+Route::get('/tag/{slug}', [TaxonomyManagementController::class, 'tagArchive'])->name('posts.tag');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
@@ -26,7 +33,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 Route::middleware(['auth', 'active', 'ortom.isolation'])->prefix('manage')->name('manage.')->group(function () {
-    Route::get('/', fn () => response()->json(['message' => 'Dashboard belum tersedia.']))->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/users', [UserManagementController::class, 'index'])->name('users');
     Route::post('/users', [UserManagementController::class, 'store'])->middleware('permission:pengguna.kelola')->name('users.store');
@@ -37,7 +44,9 @@ Route::middleware(['auth', 'active', 'ortom.isolation'])->prefix('manage')->name
     Route::put('/roles/{role}', [RoleManagementController::class, 'update'])->middleware('permission:peran.kelola')->name('roles.update');
 
     Route::get('/posts', [PostManagementController::class, 'index'])->name('posts.index');
+    Route::get('/posts/create', [PostManagementController::class, 'create'])->name('posts.create');
     Route::post('/posts', [PostManagementController::class, 'store'])->middleware('permission:berita.buat')->name('posts.store');
+    Route::get('/posts/{post}/edit', [PostManagementController::class, 'edit'])->name('posts.edit');
     Route::put('/posts/{post}', [PostManagementController::class, 'update'])->name('posts.update');
     Route::put('/posts/{post}/review', [PostManagementController::class, 'review'])->middleware('permission:berita.moderasi')->name('posts.review');
     Route::post('/posts/{post}/soft-delete', [PostManagementController::class, 'destroy'])->middleware('permission:berita.hapus')->name('posts.destroy');

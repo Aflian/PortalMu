@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Cache;
  * @property-read Ortom $ortom
  * @property-read Collection<int, MediaFile> $media
  */
-#[Fillable(['user_id', 'ortom_id', 'category_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at', 'views_count'])]
+#[Fillable(['user_id', 'ortom_id', 'category_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at', 'views_count', 'reviewed_by', 'rejection_reason'])]
 class Post extends Model
 {
     use SoftDeletes;
@@ -58,14 +58,15 @@ class Post extends Model
         });
 
         static::updated(function (Post $post): void {
-            $dirty = array_keys($post->getChanges());
-            if (array_intersect($dirty, ['status', 'published_at', 'ortom_id', 'title', 'excerpt', 'content', 'thumbnail_path', 'deleted_at'])) {
-                PostWorkflowLog::query()->create([
+            if ($post->wasChanged('status')) {
+                $fromStatus = $post->getOriginal('status');
+
+                PostWorkflowLog::query()->updateOrCreate([
                     'post_id' => $post->id,
                     'user_id' => auth()->id() ?? $post->user_id,
-                    'from_status' => $post->getOriginal('status'),
+                    'from_status' => $fromStatus,
                     'to_status' => $post->status,
-                ]);
+                ], ['note' => $post->rejection_reason]);
             }
         });
 
@@ -147,7 +148,10 @@ class Post extends Model
     private static function flushPublicCaches(self $post): void
     {
         Cache::forget('portal:home');
+        Cache::forget('portal:categories');
         Cache::forget("portal:post:{$post->slug}");
+        Cache::forget("portal:post:{$post->getOriginal('slug')}");
         Cache::forget("portal:channel:{$post->ortom_id}:p1");
+        Cache::forget("portal:channel:{$post->getOriginal('ortom_id')}:p1");
     }
 }

@@ -4,10 +4,11 @@ File ini menyimpan konteks kerja berkelanjutan agar instance Claude Code berikut
 
 ## Status Proyek Saat Ini
 
-- **Fase**: Implementasi Fase 1 Fondasi.
-- **Task tracker**: `task/TASK_TRACKER.md` memisahkan implementasi dari verifikasi manual.
-- **Verifikasi terbaru**: `php artisan test` lulus 39 tests/92 assertions (2 risky lama); `composer run lint:check`, `composer run types:check`, dan `npm run build` lulus.
-- **Progres**: F1-01..F1-13 implementasi dan tes otomatis lulus; scheduler terdaftar; tab login, user management, role matrix, post moderation, dan reset password ada.
+- **Fase**: Fase 3 (Portal Publik) selesai dan terverifikasi otomatis + HTTP; Fase 4 belum dimulai.
+- **Task tracker**: `task/TASK_TRACKER.md` memisahkan implementasi dari verifikasi manual; F3-01..F3-05 berstatus terverifikasi (F3-04 belum diuji browser).
+- **Verifikasi terbaru**: `php artisan test` lulus 49 tests/163 assertions (2 risky lama); Pint, PHPStan, dan Blade cache lulus. HTTP 200 untuk `/`, pencarian, `/kanal/PM`, `/kategori/{slug}`, `/tag/{slug}` (3 request berturut-turut) dan `/posts/{slug}` (2 request) memakai cache `database`; data uji sementara sudah dihapus.
+- **Progres**: F1-01..F1-13 dan F2-01..F2-09 implementasi dan tes otomatis lulus; F3-01..F3-05 selesai. Beranda, artikel, kanal, pencarian/filter, serta arsip kategori/tag memakai data `published` nyata tanpa data demo.
+- **Cache publik**: `app/Services/PublicCache.php` hanya menyimpan ID/array karena `config/cache.php` memakai `serializable_classes => false` (default Laravel 13). Jangan cache objek Eloquent/paginator. Indeks FULLTEXT `ft_posts_search` hanya dibuat di MySQL; SQLite memakai `LIKE`.
 - **Commit terakhir**: `d4cbc89 feat(rbac): tambah UI matriks peran dan permission (F1-11)`; perubahan sesudah commit itu belum di-commit.
 - **Operasional**: scheduler butuh cron `schedule:run` tiap menit; queue jobs memakai `QUEUE_CONNECTION=database`, jalankan `php artisan queue:work`. Email nyata butuh SMTP/provider; `MAIL_MAILER=log` hanya mencatat.
 - **Belum diverifikasi manual di browser:** tab keyboard, CRUD user modal, role matrix simpan, reset email end-to-end.

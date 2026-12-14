@@ -1,4 +1,78 @@
 # DESIGN.md — Spesifikasi Desain UI/UX & Sistem Desain
+
+## Pembaruan Template Stitch — 14 Desember 2026
+
+Versi UI standar proyek menggunakan template Stitch `stitch_muhammadiyah_bangkinang_news_portal.zip` sebagai rujukan visual utama. Template ini mengadopsi gaya *editorial broadsheet* yang menggabungkan identitas Muhammadiyah, hierarki berita yang tegas, dan navigasi panel redaksi yang ringkas.
+
+Ketentuan prioritas:
+1. Struktur dan komponen template Stitch menjadi acuan untuk portal publik dan panel internal.
+2. Token lama pada dokumen ini tetap dipertahankan sebagai nama semantik/alias agar tidak mengganggu implementasi yang sudah ada.
+3. Gunakan warna Stitch sebagai source of truth baru bila berbeda dengan warna lama.
+4. Jangan menggunakan bayangan berat, emoji sebagai ikon, atau rasio sudut besar pada panel redaksi.
+
+### 1A. Design System Stitch
+
+**Arah visual:** *Editorial broadsheet* dengan background sage newsprint, hierarki tajam, border hairline 1px, dan aksen hijau Muhammadiyah.
+
+| Kelas/Token | Nilai Stitch | Penggunaan |
+|---|---:|---|
+| `muhammadiyah-green` / `primary` | `#006B3F` | CTA primer, navigasi aktif, footer, logo emblem |
+| `on-muhammadiyah-green` | `#FFFFFF` | Teks di atas hijau primer |
+| `sorotan-gold` | `#F59E0B` | Badge Sorotan Utama dan indikator antrian |
+| `ticker-red` | `#B91C1C` | Warta cabang/ticker berita penting |
+| `pemuda-blue` | `#0B5FA5` | Badge kanal Pemuda Muhammadiyah |
+| `aisyiyah-emerald` | `#047857` | Badge kanal 'Aisyiyah |
+| `ipm-amber` | `#D97706` | Badge PC IPM |
+| `revision-orange` | `#C2410C` | Status revisi |
+| `sidebar-slate` | `#0F172A` | Sidebar panel redaksi |
+| `light-background` / `light-surface` | `#F6FBF4` | Kanvas utama |
+| `light-surface-bright` / `surface-lowest` | `#FFFFFF` | Kartu, header, panel |
+| `light-surface-container-low` | `#F1F5EE` | Surface lembut/ticker |
+| `light-surface-container` | `#EBEFE9` | Surface sekunder |
+| `light-on-background` / `light-on-surface` | `#181D19` | Teks utama |
+| `light-on-surface-variant` | `#3F4941` | Teks sekunder |
+| `light-outline-variant` | `#BEC9BF` | Border hairline kartu dan divider |
+
+### 1B. Tipografi Template Stitch
+
+- **Display/berita hero:** `Playfair Display`, 28px mobile / 40px desktop, 700, letter spacing -0.25px/-0.5px.
+- **Judul artikel:** `Plus Jakarta Sans` atau `Instrument Sans` bergantung layar; template memakai `Instrument Sans` untuk UI dan metadata.
+- **UI/body:** `Instrument Sans`, 400/500/600/700.
+- **Mono/timestamp/NBM/metrik:** `Source Code Pro`, 500/600/700, dengan `tabular-nums`.
+- **Teks Arab:** `Amiri`, 24px, line-height 44px, direction RTL.
+
+Rujukan Google Fonts template:
+`Instrument Sans`, `Playfair Display`, `Source Code Pro`, `Amiri`.
+
+### 1C. Geometri dan Elevasi Stitch
+
+- Container maksimum: `1280px` (`max-w-7xl`).
+- Margin halaman: 24px desktop, 16px mobile.
+- Grid editorial: 12 kolom.
+- Radius: 6px kontrol, 8px kartu, 12px panel/hero, 9999px badge/pill.
+- Elevasi: tidak ada shadow berat; gunakan 1px `light-outline-variant` dan tonal surface.
+- Hover: transisi 120ms `ease-out`; panel enter 220ms.
+
+### 1D. Komponen Kunci
+
+- **Topbar publik:** header sticky putih, emblem matahari Muhammadiyah, tautan hanya ke section yang tersedia, CTA Masuk Kader.
+- **Breaking ticker:** bar netral dengan badge merah `WARTA CABANG` yang menampilkan berita terbit nyata.
+- **Hero berita:** grid 3:2, gambar utama berlebar besar, sorotan kanan, badge emas. Berita tanpa thumbnail memakai placeholder yang jelas, bukan foto ilustrasi yang seolah-olah foto kegiatan.
+- **Sidebar internal:** `#0F172A`, kartu pengguna, navigasi ringkas, badge role, logout.
+- **Tabel internal:** header surface tinggi, border tegas, status pill, aksi minimal.
+- **Ikon UI:** gunakan Heroicons outline dalam SVG inline, ukuran 20px dengan stroke 1.5px; ikon bersifat dekoratif memakai `aria-hidden="true"`. Emblem matahari Muhammadiyah tetap memakai SVG identitas tersendiri.
+- **Login:** card terpusat di atas latar portal; tab Masuk/Ajukan Akun tetap konsisten.
+- **Data publik:** berita hanya ditampilkan setelah status `published` dan waktu tayang telah tercapai. Statistik, agenda, peta, dan unduhan tidak ditampilkan sebelum sumber data/fitur tersedia.
+
+### 1E. Design Read & Dials
+
+> Portal berita publik untuk jamaah dan warga persyarikatan, memakai bahasa visual editorial broadsheet Stitch, dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
+
+- **ENERGY 2:** identitas hijau Muhammadiyah dan aksen emas dipakai untuk navigasi aktif/sorotan, tidak disebar sebagai dekorasi.
+- **RHYTHM 2:** sorotan editorial asimetris memberi prioritas pada berita utama; kanal dan daftar berita memakai susunan lebih tenang untuk memudahkan pemindaian.
+- **MOTION 1:** transisi singkat hanya untuk state hover/focus; tidak ada auto-scroll, animasi berulang, atau gerakan yang mengganggu baca.
+
+## Spesifikasi Lama yang Tetap Berlaku
 ## Portal Berita Muhammadiyah Bangkinang Kota (PCM Bangkinang Kota — Kab. Kampar)
 
 | Atribut | Keterangan |
