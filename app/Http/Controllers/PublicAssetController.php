@@ -10,6 +10,11 @@ class PublicAssetController extends Controller
 {
     public function index(): View
     {
+        $cachedSummary = Cache::get('portal:assets:summary');
+        if (! is_array($cachedSummary) || ! array_key_exists('rows', $cachedSummary)) {
+            Cache::forget('portal:assets:summary');
+        }
+
         /** @var array<string, mixed> $summary */
         $summary = Cache::remember('portal:assets:summary', now()->addHours(24), function (): array {
             $verified = Asset::query()->verified();

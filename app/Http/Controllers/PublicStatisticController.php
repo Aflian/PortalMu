@@ -12,7 +12,7 @@ class PublicStatisticController extends Controller
     public function index(): View
     {
         /** @var array<string, mixed> $summary */
-        $summary = Cache::remember('portal:kampar:summary', now()->addHours(24), function (): array {
+        $summary = Cache::remember('portal:statistics:summary', now()->addHours(24), function (): array {
             $verified = MemberStatistic::query()->verified();
 
             $totals = (clone $verified)

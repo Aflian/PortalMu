@@ -50,15 +50,21 @@ class Asset extends Model
     protected static function booted(): void
     {
         static::saved(fn (self $asset) => self::flushPublicCacheIfNeeded($asset));
-        static::deleted(fn () => Cache::forget('portal:assets:summary'));
-        static::restored(fn () => Cache::forget('portal:assets:summary'));
+        static::deleted(fn () => self::flushPublicSummaryCaches());
+        static::restored(fn () => self::flushPublicSummaryCaches());
     }
 
     public static function flushPublicCacheIfNeeded(self $asset): void
     {
         if ($asset->is_verified || (bool) $asset->getOriginal('is_verified') === true) {
-            Cache::forget('portal:assets:summary');
+            self::flushPublicSummaryCaches();
         }
+    }
+
+    public static function flushPublicSummaryCaches(): void
+    {
+        Cache::forget('portal:assets:summary');
+        Cache::forget('portal:home:assets:summary');
     }
 
     protected function casts(): array

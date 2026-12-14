@@ -89,7 +89,7 @@ class PublicHomeController extends Controller
             ];
         });
 
-        $assetSummary = Cache::remember('portal:assets:summary', now()->addHours(24), function (): array {
+        $assetSummary = Cache::remember('portal:home:assets:summary', now()->addHours(24), function (): array {
             $verified = Asset::query()->verified();
             $totals = (clone $verified)
                 ->selectRaw('COUNT(*) as total_count')

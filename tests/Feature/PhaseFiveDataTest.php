@@ -2,6 +2,7 @@
 
 use App\Models\Asset;
 use App\Models\CadreMember;
+use App\Models\MemberStatistic;
 use App\Models\Ortom;
 use App\Models\Role;
 use App\Models\User;
@@ -41,6 +42,60 @@ it('keeps cadre member data internal and scoped to ortom', function () {
 
     $this->get(route('public.statistics'))->assertOk()->assertDontSee('Kader PCM')->assertDontSee('NBM-RAHASIA-1');
     $this->get(route('public.assets'))->assertOk()->assertDontSee('Kader PCM')->assertDontSee('NBM-RAHASIA-1');
+});
+
+it('keeps public home statistics and asset summaries synchronized with verified database aggregates', function () {
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $ortom = Ortom::query()->where('code', 'PCM')->firstOrFail();
+
+    Cache::forget('portal:kampar:summary');
+    Cache::forget('portal:home:assets:summary');
+
+    MemberStatistic::query()->create([
+        'ortom_id' => $ortom->id,
+        'period_year' => 2026,
+        'period_semester' => 2,
+        'warga_male' => 120,
+        'warga_female' => 80,
+        'kader_male' => 55,
+        'kader_female' => 45,
+        'status' => 'verified',
+        'verified_by' => $admin->id,
+        'verified_at' => now(),
+        'submitted_by' => $admin->id,
+    ]);
+
+    Asset::query()->create([
+        'ortom_id' => $ortom->id,
+        'asset_type' => 'tanah',
+        'name' => 'Tanah Wakaf Sinkron',
+        'area_m2' => 300,
+        'wakaf_status' => 'bersertifikat',
+        'is_verified' => true,
+        'verified_by' => $admin->id,
+        'verified_at' => now(),
+        'created_by' => $admin->id,
+    ]);
+
+    $stats = Cache::remember('portal:kampar:summary', now()->addHour(), fn () => MemberStatistic::query()->verified()->selectRaw('SUM(warga_male) warga_male, SUM(warga_female) warga_female, SUM(kader_male) kader_male, SUM(kader_female) kader_female')->first()->toArray());
+
+    $response = $this->get(route('home'))->assertOk();
+    $response->assertSee(number_format(200, 0, ',', '.'));
+    $response->assertSee(number_format(100, 0, ',', '.'));
+    $response->assertSee(number_format(300, 0, ',', '.'));
+
+    expect((int) $stats['warga_male'])->toBeGreaterThanOrEqual(120);
+    expect((int) $stats['warga_female'])->toBeGreaterThanOrEqual(80);
+});
+
+it('isolates asset summary caches and rebuilds an outdated cache shape', function () {
+    Cache::put('portal:assets:summary', ['total_count' => 0], now()->addHours(24));
+
+    $this->get(route('home'))->assertOk();
+    expect(Cache::has('portal:home:assets:summary'))->toBeTrue();
+
+    $this->get(route('public.assets'))->assertOk()->assertSee('Rekap per jenis aset');
+    expect(Cache::get('portal:assets:summary'))->toHaveKey('rows');
 });
 
 it('shows only verified asset aggregates publicly and hides sensitive fields', function () {

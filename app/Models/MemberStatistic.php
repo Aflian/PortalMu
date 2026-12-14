@@ -31,13 +31,17 @@ class MemberStatistic extends Model
     protected static function booted(): void
     {
         static::saved(fn (self $stat) => self::flushPublicCacheIfVerified($stat));
-        static::deleted(fn () => Cache::forget('portal:kampar:summary'));
+        static::deleted(function (): void {
+            Cache::forget('portal:kampar:summary');
+            Cache::forget('portal:statistics:summary');
+        });
     }
 
     public static function flushPublicCacheIfVerified(self $stat): void
     {
         if ($stat->status === 'verified' || $stat->getOriginal('status') === 'verified') {
             Cache::forget('portal:kampar:summary');
+            Cache::forget('portal:statistics:summary');
         }
     }
 

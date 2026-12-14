@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Aset & Wakaf | Muhammadiyah Bangkinang Kota</title>
     <meta name="description" content="Rekap agregat aset dan wakaf persyarikatan Muhammadiyah Bangkinang Kota.">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    @include('components.portal-theme')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet">
@@ -17,19 +18,7 @@
     </style>
 </head>
 <body class="min-h-screen">
-    <header class="border-b border-[#BEC9BF]/60 bg-white/95">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-            <a href="{{ route('home') }}" class="flex items-center gap-3">
-                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#006837] text-sm font-bold text-white">M</span>
-                <span class="leading-tight"><span class="block text-sm font-bold text-[#006837]">Muhammadiyah</span><span class="block text-xs text-slate-600">Bangkinang Kota</span></span>
-            </a>
-            <nav class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700">
-                <a href="{{ route('home') }}" class="hover:text-[#006837]">Beranda</a>
-                <a href="{{ route('public.map') }}" class="hover:text-[#006837]">Peta AUM</a>
-                <a href="{{ route('public.statistics') }}" class="hover:text-[#006837]">Data Kampar</a>
-            </nav>
-        </div>
-    </header>
+    <x-public-header active="assets" />
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#006837]">Aset & Wakaf</p>
@@ -83,5 +72,6 @@
             </section>
         </div>
     </main>
+    <x-public-footer />
 </body>
 </html>
