@@ -10,11 +10,13 @@
         .anim-enter { animation: enter 220ms ease-out both; }
         .anim-enter-late { animation: enter 220ms ease-out 60ms both; }
         @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .auth-aside { display: none; }
+        @media (min-width: 1024px) { .auth-aside { display: flex; flex-direction: column; justify-content: space-between; } }
     </style>
 </head>
 <body class="min-h-screen">
     <div class="grid min-h-screen lg:grid-cols-[5fr_4fr] xl:grid-cols-[3fr_2fr]">
-        <section class="relative hidden overflow-hidden bg-[#064E3B] p-10 text-white lg:flex lg:flex-col lg:justify-between" aria-hidden="true">
+        <section class="auth-aside relative overflow-hidden bg-[#064E3B] p-10 text-white" aria-hidden="true">
             <div class="absolute inset-0"><img src="{{ asset('images/template/template-1.jpg') }}" alt="" class="size-full object-cover opacity-15" width="1200" height="800" loading="eager"></div>
             <div class="relative">
                 <div class="flex items-center gap-3">
