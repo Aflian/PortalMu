@@ -130,7 +130,7 @@ it('serves article metadata, related news, and a WhatsApp share link', function 
         'title' => 'Artikel detail publik',
         'slug' => 'artikel-detail-public-post',
         'excerpt' => 'Ringkasan artikel dari database',
-        'content' => "Isi artikel aman\n\n<script>alert('x')</script>",
+        'content' => '<p>Isi <strong>artikel aman</strong></p><script>alert("x")</script>',
         'thumbnail_path' => 'posts/thumbnail.webp',
         'status' => 'published',
         'views_count' => 7,
@@ -150,6 +150,8 @@ it('serves article metadata, related news, and a WhatsApp share link', function 
         ->assertSee('fetchpriority="high"', false)
         ->assertSee('Foto kegiatan dari database')
         ->assertSee('Artikel detail publik')
+        ->assertSee('<p>Isi <strong>artikel aman</strong></p>', false)
+        ->assertDontSee('alert("x")')
         ->assertSee('Ringkasan artikel dari database')
         ->assertSee($author->name)
         ->assertSee($ortom->name)

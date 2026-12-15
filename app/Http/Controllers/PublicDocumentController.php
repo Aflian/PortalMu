@@ -46,6 +46,10 @@ class PublicDocumentController extends Controller
 
         $name = $document->file_name ?: ($document->slug ?? 'dokumen').'.pdf';
 
-        return Storage::disk('public')->download($document->file_path, $name);
+        $download = Storage::disk('public')->download($document->file_path, $name);
+        $download->headers->set('Cache-Control', 'public, max-age=86400, immutable');
+        $download->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $download;
     }
 }

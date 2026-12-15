@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Services\PublicCache;
+use App\Services\RichTextSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 
 class PublicPostController extends Controller
 {
+    public function __construct(private readonly RichTextSanitizer $richTextSanitizer) {}
+
     public function show(string $post): View
     {
         $article = Post::query()
@@ -45,6 +48,7 @@ class PublicPostController extends Controller
             ->limit(3)
             ->get(['id', 'user_id', 'ortom_id', 'category_id', 'title', 'slug', 'excerpt', 'thumbnail_path', 'published_at']);
 
+        $article->content = $this->richTextSanitizer->sanitize($article->content);
         $bufferedViews = (int) DB::table('post_view_counters')->where('post_id', $article->id)->value('views_count');
         $shareUrl = route('posts.show', $article->slug);
 

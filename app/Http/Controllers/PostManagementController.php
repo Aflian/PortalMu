@@ -6,11 +6,14 @@ use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\Ortom;
 use App\Models\Post;
+use App\Models\PostMedia;
 use App\Models\PostWorkflowLog;
 use App\Models\Tag;
 use App\Models\User;
 use App\Notifications\PostModerated;
 use App\Notifications\PostSubmittedForReview;
+use App\Services\ImageService;
+use App\Services\RichTextSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +21,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PostManagementController extends Controller
@@ -67,7 +71,8 @@ class PostManagementController extends Controller
         abort_unless($user instanceof User, 403);
         $post = Post::withoutGlobalScope('ortom')->withTrashed()->findOrFail($postId);
         abort_unless(
-            ($user->role?->name === 'admin-ortom' && $user->hasPermission('berita.ubah_ortom') && (int) $post->ortom_id === (int) $user->ortom_id)
+            in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)
+            || ($user->role?->name === 'admin-ortom' && $user->hasPermission('berita.ubah_ortom') && (int) $post->ortom_id === (int) $user->ortom_id)
             || ($user->hasPermission('berita.ubah_sendiri') && $post->user_id === $user->id && (int) $post->ortom_id === (int) $user->ortom_id),
             403,
         );
@@ -80,7 +85,7 @@ class PostManagementController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse|JsonResponse
+    public function store(Request $request, RichTextSanitizer $sanitizer, ImageService $imageService): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->hasPermission('berita.buat'), 403);
@@ -100,15 +105,26 @@ class PostManagementController extends Controller
             'content' => ['nullable', 'string', 'max:2000000'],
             'published_at' => ['nullable', 'date'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'gallery_captions' => ['nullable', 'array', 'max:10'],
+            'gallery_captions.*' => ['nullable', 'string', 'max:255'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
         ]);
 
         $slug = $data['slug'] ?? str($data['title'])->slug()->toString();
         abort_if(Post::query()->where('slug', $slug)->exists(), 422, 'Slug sudah digunakan.');
 
-        $thumbnailPath = $request->hasFile('thumbnail')
-            ? $request->file('thumbnail')->store('posts', 'public')
-            : null;
+        $thumbnailPath = null;
+        if ($request->hasFile('thumbnail')) {
+            try {
+                $thumbnailPath = $imageService->uploadAndProcess($request->file('thumbnail'), 'posts', 1200, 80);
+            } catch (\RuntimeException|\InvalidArgumentException $exception) {
+                throw ValidationException::withMessages([
+                    'thumbnail' => $exception->getMessage(),
+                ]);
+            }
+        }
 
         $ortomId = $isGlobal ? (int) $data['ortom_id'] : (int) $user->ortom_id;
         abort_unless($ortomId > 0, 403);
@@ -119,11 +135,50 @@ class PostManagementController extends Controller
             'title' => $data['title'],
             'slug' => $slug,
             'excerpt' => $data['excerpt'] ?? null,
-            'content' => strip_tags($data['content'] ?? ''),
+            'content' => $sanitizer->sanitize($data['content'] ?? null),
             'thumbnail_path' => $thumbnailPath,
             'published_at' => ($data['intent'] === 'submit' && ($data['published_at'] ?? null)) ? $data['published_at'] : ($data['published_at'] ?? null),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ]);
+        if ($thumbnailPath) {
+            MediaFile::query()->create([
+                'post_id' => $post->id,
+                'user_id' => $user->id,
+                'file_path' => $thumbnailPath,
+                'mime_type' => 'image/webp',
+                'size_bytes' => Storage::disk('public')->size($thumbnailPath),
+                'is_committed' => true,
+            ]);
+        }
+
+        if ($request->hasFile('gallery_images')) {
+            foreach ($request->file('gallery_images') as $index => $galleryImage) {
+                try {
+                    $galleryPath = $imageService->uploadAndProcess($galleryImage, 'posts/gallery', 1200, 80);
+                } catch (\RuntimeException|\InvalidArgumentException $exception) {
+                    throw ValidationException::withMessages([
+                        'gallery_images' => $exception->getMessage(),
+                    ]);
+                }
+
+                $postMedia = PostMedia::query()->create([
+                    'post_id' => $post->id,
+                    'file_path' => $galleryPath,
+                    'caption' => $data['gallery_captions'][$index] ?? null,
+                    'file_size' => Storage::disk('public')->size($galleryPath),
+                    'sort_order' => $index,
+                ]);
+                MediaFile::query()->create([
+                    'post_id' => $post->id,
+                    'user_id' => $user->id,
+                    'file_path' => $galleryPath,
+                    'mime_type' => 'image/webp',
+                    'size_bytes' => $postMedia->file_size,
+                    'is_committed' => true,
+                ]);
+            }
+        }
+
         $tagIds = $data['tag_ids'] ?? [];
         $tagIds = array_values(array_unique(array_merge($tagIds, $this->createTagsFromText($data['new_tags'] ?? null))));
         $post->tags()->sync($tagIds);
@@ -150,12 +205,14 @@ class PostManagementController extends Controller
             : back()->with('status', 'Berita tersimpan.');
     }
 
-    public function update(Request $request, string $postId): RedirectResponse|JsonResponse
+    public function update(Request $request, RichTextSanitizer $sanitizer, ImageService $imageService, string $postId): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $post = Post::withoutGlobalScope('ortom')->findOrFail($postId);
-        if ($user->role?->name === 'admin-ortom') {
+        if (in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)) {
+            // Role lintas Ortom dapat mengubah naskah yang dapat diaksesnya.
+        } elseif ($user->role?->name === 'admin-ortom') {
             abort_unless($user->hasPermission('berita.ubah_ortom') && (int) $post->ortom_id === (int) $user->ortom_id, 403);
         } else {
             abort_unless($user->hasPermission('berita.ubah_sendiri') && $post->user_id === $user->id && (int) $post->ortom_id === (int) $user->ortom_id, 403);
@@ -172,6 +229,12 @@ class PostManagementController extends Controller
             'new_tags' => ['nullable', 'string', 'max:1000'],
             'content' => ['nullable', 'string', 'max:2000000'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'gallery_captions' => ['nullable', 'array', 'max:10'],
+            'gallery_captions.*' => ['nullable', 'string', 'max:255'],
+            'delete_gallery_ids' => ['nullable', 'array'],
+            'delete_gallery_ids.*' => ['integer', 'exists:post_media,id'],
             'intent' => ['required', Rule::in(['draft', 'submit'])],
             'published_at' => ['nullable', 'date'],
         ]);
@@ -180,7 +243,7 @@ class PostManagementController extends Controller
             'title' => $data['title'],
             'slug' => $data['slug'],
             'excerpt' => $data['excerpt'] ?? null,
-            'content' => strip_tags($data['content'] ?? ''),
+            'content' => $sanitizer->sanitize($data['content'] ?? null),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ];
         if (isset($data['category_id'])) {
@@ -192,17 +255,77 @@ class PostManagementController extends Controller
             $update['published_at'] = null;
         }
         $oldThumbnail = $post->thumbnail_path;
+        $newThumbnailPath = null;
         if ($request->hasFile('thumbnail')) {
-            $update['thumbnail_path'] = $request->file('thumbnail')->store('posts', 'public');
+            try {
+                $newThumbnailPath = $imageService->uploadAndProcess($request->file('thumbnail'), 'posts', 1200, 80);
+            } catch (\RuntimeException|\InvalidArgumentException $exception) {
+                throw ValidationException::withMessages([
+                    'thumbnail' => $exception->getMessage(),
+                ]);
+            }
+            $update['thumbnail_path'] = $newThumbnailPath;
         }
         $post->update($update);
+
+        foreach ($data['delete_gallery_ids'] ?? [] as $galleryId) {
+            $gallery = PostMedia::query()->whereKey((int) $galleryId)->where('post_id', $post->id)->first();
+            if ($gallery) {
+                Storage::disk('public')->delete(PostMedia::normalizePath($gallery->file_path));
+                MediaFile::query()->where('post_id', $post->id)->where('file_path', $gallery->file_path)->delete();
+                $gallery->delete();
+            }
+        }
+
+        if ($request->hasFile('gallery_images')) {
+            $sortOffset = (int) $post->gallery()->count();
+            foreach ($request->file('gallery_images') as $index => $galleryImage) {
+                try {
+                    $galleryPath = $imageService->uploadAndProcess($galleryImage, 'posts/gallery', 1200, 80);
+                } catch (\RuntimeException|\InvalidArgumentException $exception) {
+                    throw ValidationException::withMessages([
+                        'gallery_images' => $exception->getMessage(),
+                    ]);
+                }
+
+                $fileSize = Storage::disk('public')->size($galleryPath);
+                PostMedia::query()->create([
+                    'post_id' => $post->id,
+                    'file_path' => $galleryPath,
+                    'caption' => $data['gallery_captions'][$index] ?? null,
+                    'file_size' => $fileSize,
+                    'sort_order' => $sortOffset + $index,
+                ]);
+                MediaFile::query()->create([
+                    'post_id' => $post->id,
+                    'user_id' => $user->id,
+                    'file_path' => $galleryPath,
+                    'mime_type' => 'image/webp',
+                    'size_bytes' => $fileSize,
+                    'is_committed' => true,
+                ]);
+            }
+        }
+
         if (array_key_exists('tag_ids', $data) || array_key_exists('new_tags', $data)) {
             $tagIds = $data['tag_ids'] ?? [];
             $tagIds = array_values(array_unique(array_merge($tagIds, $this->createTagsFromText($data['new_tags'] ?? null))));
             $post->tags()->sync($tagIds);
         }
-        if ($request->hasFile('thumbnail') && $oldThumbnail) {
-            Storage::delete(MediaFile::normalizePath($oldThumbnail));
+        if ($newThumbnailPath) {
+            MediaFile::query()->create([
+                'post_id' => $post->id,
+                'user_id' => $user->id,
+                'file_path' => $newThumbnailPath,
+                'mime_type' => 'image/webp',
+                'size_bytes' => Storage::disk('public')->size($newThumbnailPath),
+                'is_committed' => true,
+            ]);
+
+            if ($oldThumbnail) {
+                Storage::disk('public')->delete(MediaFile::normalizePath($oldThumbnail));
+                MediaFile::query()->where('post_id', $post->id)->where('file_path', $oldThumbnail)->delete();
+            }
         }
 
         return $request->expectsJson()
@@ -288,9 +411,14 @@ class PostManagementController extends Controller
             $media->deleteFile();
             $media->delete();
         }
-        if ($postModel->thumbnail_path) {
-            Storage::delete(MediaFile::normalizePath($postModel->thumbnail_path));
+        foreach ($postModel->gallery as $media) {
+            $media->deleteFile();
+            $media->delete();
         }
+        if ($postModel->thumbnail_path) {
+            Storage::disk('public')->delete(MediaFile::normalizePath($postModel->thumbnail_path));
+        }
+        MediaFile::query()->where('post_id', $postModel->id)->delete();
         $postModel->forceDelete();
 
         return $request->expectsJson()

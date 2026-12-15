@@ -208,7 +208,7 @@
 
           @if (trim(strip_tags($post->content ?? '')) !== '')
             <div class="article-content mt-gutter-lg">
-              {!! \Illuminate\Support\Str::markdown($post->content ?? '', ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+              {!! $post->content !!}
             </div>
           @else
             <p class="mt-gutter-lg rounded-sm border border-light-outline-variant bg-light-surface-container-low p-4 font-body text-body-md text-light-on-surface-variant">Isi artikel belum tersedia.</p>

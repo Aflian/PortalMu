@@ -8,11 +8,14 @@ use App\Models\MediaFile;
 use App\Models\Ortom;
 use App\Models\Permission;
 use App\Models\Post;
+use App\Models\PostMedia;
 use App\Models\PostWorkflowLog;
 use App\Models\Role;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\ImageService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -131,10 +134,9 @@ it('rejects unsafe media paths and garbage collects stale orphan files', functio
         ->and(fn () => MediaFile::normalizePath('/etc/passwd'))->toThrow(InvalidArgumentException::class)
         ->and(MediaFile::normalizePath('posts/cover.webp'))->toBe('posts/cover.webp');
 
-    Storage::fake('local');
-    config(['filesystems.default' => 'local']);
-    Storage::disk('local')->put('orphan/old.webp', 'old');
-    Storage::disk('local')->put('used/current.webp', 'used');
+    Storage::fake('public');
+    Storage::disk('public')->put('orphan/old.webp', 'old');
+    Storage::disk('public')->put('used/current.webp', 'used');
     $userId = User::query()->where('email', 'superadmin@example.com')->value('id');
     DB::table('media_files')->insert([
         ['user_id' => $userId, 'file_path' => 'orphan/old.webp', 'mime_type' => 'image/webp', 'size_bytes' => 3, 'is_committed' => false, 'created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2)],
@@ -142,8 +144,8 @@ it('rejects unsafe media paths and garbage collects stale orphan files', functio
     ]);
 
     (new GarbageCollectOrphanMedia)->handle();
-    Storage::disk('local')->assertMissing('orphan/old.webp');
-    Storage::disk('local')->assertExists('used/current.webp');
+    Storage::disk('public')->assertMissing('orphan/old.webp');
+    Storage::disk('public')->assertExists('used/current.webp');
 });
 
 it('serves only published posts to the public route', function () {
@@ -270,7 +272,149 @@ it('registers scheduler jobs through Laravel console route', function () {
         ->expectsOutputToContain('warm-public-caches');
 });
 
-it('renders create and edit post views and submits rich text content', function () {
+it('converts a real image to WebP with the configured maximum width', function () {
+    if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+        $this->markTestSkipped('Ekstensi GD tidak aktif.');
+    }
+
+    Storage::fake('public');
+
+    $source = tempnam(sys_get_temp_dir(), 'portalmu-gd-').'.png';
+    $image = imagecreatetruecolor(1600, 800);
+    $green = imagecolorallocate($image, 0, 107, 63);
+    imagefill($image, 0, 0, $green);
+    imagepng($image, $source);
+    imagedestroy($image);
+
+    $uploaded = new UploadedFile($source, 'source.png', 'image/png', null, true);
+    $path = app(ImageService::class)->uploadAndProcess($uploaded, 'posts', 1200, 80);
+
+    expect($path)->toEndWith('.webp')
+        ->and(Storage::disk('public')->exists($path))->toBeTrue();
+
+    $webp = imagecreatefromstring(Storage::disk('public')->get($path));
+    expect(imagesx($webp))->toBe(1200)
+        ->and(imagesy($webp))->toBe(600);
+    imagedestroy($webp);
+    @unlink($source);
+});
+
+it('stores a processed thumbnail in the public disk and records it as committed media', function () {
+    Storage::fake('public');
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+
+    Storage::disk('public')->put('posts/processed.webp', 'webp-content');
+
+    $imageService = Mockery::mock(ImageService::class);
+    $imageService->shouldReceive('uploadAndProcess')->once()->andReturn('posts/processed.webp');
+    $this->app->instance(ImageService::class, $imageService);
+
+    $this->actingAs($author)->postJson(route('manage.posts.store'), [
+        'title' => 'Berita dengan thumbnail terproses',
+        'slug' => 'berita-thumbnail-terproses',
+        'category_id' => $category->id,
+        'intent' => 'draft',
+        'thumbnail' => UploadedFile::fake()->create('thumbnail.jpg', 1, 'image/jpeg'),
+    ])->assertCreated();
+
+    $post = Post::query()->where('slug', 'berita-thumbnail-terproses')->firstOrFail();
+    expect($post->thumbnail_path)->toBe('posts/processed.webp')
+        ->and(MediaFile::query()->where('post_id', $post->id)->where('is_committed', true)->exists())->toBeTrue();
+});
+
+it('stores a multi-photo gallery and commits each processed file', function () {
+    Storage::fake('public');
+    $author = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+
+    Storage::disk('public')->put('posts/gallery/one.webp', 'one');
+    Storage::disk('public')->put('posts/gallery/two.webp', 'two');
+
+    $imageService = Mockery::mock(ImageService::class);
+    $imageService->shouldReceive('uploadAndProcess')->twice()->andReturn('posts/gallery/one.webp', 'posts/gallery/two.webp');
+    $this->app->instance(ImageService::class, $imageService);
+
+    $this->actingAs($author)->postJson(route('manage.posts.store'), [
+        'ortom_id' => $pm->id,
+        'title' => 'Berita dengan galeri',
+        'slug' => 'berita-dengan-galeri',
+        'category_id' => $category->id,
+        'intent' => 'draft',
+        'gallery_images' => [
+            UploadedFile::fake()->create('one.jpg', 1, 'image/jpeg'),
+            UploadedFile::fake()->create('two.jpg', 1, 'image/jpeg'),
+        ],
+        'gallery_captions' => ['Foto pertama', 'Foto kedua'],
+    ])->assertCreated();
+
+    $post = Post::query()->withoutGlobalScope('ortom')->where('slug', 'berita-dengan-galeri')->firstOrFail();
+    expect($post->gallery()->count())->toBe(2)
+        ->and(MediaFile::query()->where('post_id', $post->id)->where('is_committed', true)->count())->toBe(2);
+});
+
+it('deletes selected gallery photos and their media records', function () {
+    Storage::fake('public');
+    $admin = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $pm = Ortom::query()->where('code', 'PM')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+
+    $post = Post::query()->create([
+        'user_id' => $admin->id,
+        'ortom_id' => $pm->id,
+        'category_id' => $category->id,
+        'title' => 'Berita hapus galeri',
+        'slug' => 'berita-hapus-galeri',
+        'status' => 'draft',
+    ]);
+    Storage::disk('public')->put('posts/gallery/delete.webp', 'delete');
+    $gallery = $post->gallery()->create([
+        'file_path' => 'posts/gallery/delete.webp',
+        'caption' => 'Dihapus',
+        'file_size' => 6,
+        'sort_order' => 0,
+    ]);
+    MediaFile::query()->create([
+        'post_id' => $post->id,
+        'user_id' => $admin->id,
+        'file_path' => 'posts/gallery/delete.webp',
+        'mime_type' => 'image/webp',
+        'size_bytes' => 6,
+        'is_committed' => true,
+    ]);
+
+    $this->actingAs($admin)->putJson(route('manage.posts.update', $post->id), [
+        'title' => 'Berita hapus galeri diperbarui',
+        'slug' => 'berita-hapus-galeri',
+        'category_id' => $category->id,
+        'intent' => 'draft',
+        'delete_gallery_ids' => [$gallery->id],
+    ])->assertOk();
+
+    Storage::disk('public')->assertMissing('posts/gallery/delete.webp');
+    expect(PostMedia::query()->whereKey($gallery->id)->exists())->toBeFalse()
+        ->and(MediaFile::query()->where('file_path', 'posts/gallery/delete.webp')->exists())->toBeFalse();
+});
+
+it('rejects thumbnail upload with a clear validation error when GD is unavailable', function () {
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+
+    if (extension_loaded('gd')) {
+        $this->markTestSkipped('GD tersedia, test fallback dijalankan saat GD tidak tersedia.');
+    }
+
+    $this->actingAs($author)->postJson(route('manage.posts.store'), [
+        'title' => 'Berita thumbnail tanpa GD',
+        'slug' => 'berita-thumbnail-tanpa-gd',
+        'category_id' => $category->id,
+        'intent' => 'draft',
+        'thumbnail' => UploadedFile::fake()->create('thumbnail.jpg', 1, 'image/jpeg'),
+    ])->assertUnprocessable()->assertJsonValidationErrors(['thumbnail']);
+});
+
+it('renders create and edit views and safely preserves rich text content', function () {
     $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
     $category = Category::query()->firstOrFail();
     $tag = Tag::query()->firstOrFail();
@@ -279,6 +423,7 @@ it('renders create and edit post views and submits rich text content', function 
         ->get(route('manage.posts.create'))
         ->assertOk()
         ->assertSee('Tulis berita')
+        ->assertSee('quill.getSemanticHTML()', false)
         ->assertSee('name="content"', false);
 
     $this->actingAs($author)->postJson(route('manage.posts.store'), [
@@ -287,13 +432,15 @@ it('renders create and edit post views and submits rich text content', function 
         'excerpt' => 'Ringkasan',
         'category_id' => $category->id,
         'tag_ids' => [$tag->id],
-        'content' => '<p>Isi <strong>berita</strong></p>',
+        'content' => '<p>Isi <strong>berita</strong></p><script>alert(1)</script><p><a href="javascript:alert(1)" onclick="alert(1)">tautan</a></p>',
         'intent' => 'submit',
     ])->assertCreated();
 
     $post = Post::query()->where('slug', 'naskah-tiptap')->firstOrFail();
     expect($post->status)->toBe('pending')
-        ->and($post->content)->toBe('Isi berita')
+        ->and($post->content)->toContain('<strong>berita</strong>')
+        ->and($post->content)->toContain('<a>tautan</a>')
+        ->and($post->content)->not->toContain('<script', 'javascript:', 'onclick=')
         ->and($post->tags()->whereKey($tag->id)->exists())->toBeTrue();
 
     expect(PostWorkflowLog::query()
@@ -312,6 +459,16 @@ it('renders create and edit post views and submits rich text content', function 
         ->get(route('manage.posts.edit', $post->id))
         ->assertOk()
         ->assertSee('name="content"', false);
+
+    $this->actingAs($author)->putJson(route('manage.posts.update', $post->id), [
+        'title' => 'Naskah Quill diperbarui',
+        'slug' => 'naskah-tiptap',
+        'content' => '<h2>Subjudul <em>format</em></h2><script>alert(2)</script>',
+        'intent' => 'draft',
+    ])->assertOk();
+
+    expect($post->refresh()->content)->toContain('<h2>Subjudul <em>format</em></h2>')
+        ->not->toContain('<script');
 });
 
 it('stores moderation notes in the workflow log', function () {

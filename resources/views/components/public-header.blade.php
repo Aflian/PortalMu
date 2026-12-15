@@ -15,16 +15,7 @@
 <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest">
     <div class="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-3 px-page-margin py-2 sm:px-6 lg:flex-nowrap lg:gap-5">
         <a href="{{ route('home') }}" class="inline-flex min-h-11 shrink-0 items-center gap-3 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muhammadiyah-green">
-            <svg class="h-9 w-9 shrink-0 text-muhammadiyah-green" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <circle cx="24" cy="24" r="9" fill="currentColor"></circle>
-                <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                    <line x1="24" y1="3" x2="24" y2="11"></line><line x1="24" y1="37" x2="24" y2="45"></line>
-                    <line x1="3" y1="24" x2="11" y2="24"></line><line x1="37" y1="24" x2="45" y2="24"></line>
-                    <line x1="9.15" y1="9.15" x2="14.8" y2="14.8"></line><line x1="33.2" y1="33.2" x2="38.85" y2="38.85"></line>
-                    <line x1="38.85" y1="9.15" x2="33.2" y2="14.8"></line><line x1="14.8" y1="33.2" x2="9.15" y2="38.85"></line>
-                </g>
-                <circle cx="24" cy="24" r="5" fill="#FFFFFF"></circle>
-            </svg>
+            <img src="{{ asset('images/template/logo.png') }}" alt="Logo Muhammadiyah Bangkinang Kota" class="h-9 w-9 shrink-0 rounded-sm object-contain" width="36" height="36" loading="eager">
             <span class="flex flex-col leading-tight">
                 <span class="font-title text-title-sm font-bold text-muhammadiyah-green">Muhammadiyah</span>
                 <span class="font-label text-label-sm text-light-on-surface-variant">Bangkinang Kota</span>

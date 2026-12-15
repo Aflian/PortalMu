@@ -36,7 +36,7 @@
         <div><label for="category_id" class="mb-1 block text-sm font-semibold">Kategori</label><select id="category_id" name="category_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option value="">Pilih kategori</option>@foreach ($categories as $category)<option value="{{ $category->id }}" @selected(old('category_id')==$category->id)>{{ $category->name }}</option>@endforeach</select></div>
         <div><label for="tag_ids" class="mb-1 block text-sm font-semibold">Tag yang ada</label><select id="tag_ids" name="tag_ids[]" multiple class="min-h-24 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">@foreach ($tags as $tag)<option value="{{ $tag->id }}">{{ $tag->name }}</option>@endforeach</select></div>
         <div><label for="new_tags" class="mb-1 block text-sm font-semibold">Tag baru</label><input id="new_tags" name="new_tags" value="{{ old('new_tags') }}" maxlength="1000" placeholder="Misalnya: dakwah, kader, kajian" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><p class="mt-1 text-xs text-slate-500">Pisahkan beberapa tag dengan koma.</p></div></div></section>
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><h2 class="text-base font-extrabold">Media &amp; jadwal</h2><div class="mt-4 space-y-4"><div><label for="thumbnail" class="mb-1 block text-sm font-semibold">Thumbnail</label><input id="thumbnail" name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-xs"></div><div><label for="published_at" class="mb-1 block text-sm font-semibold">Waktu tayang</label><input id="published_at" name="published_at" value="{{ old('published_at') }}" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></div></div></section>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><h2 class="text-base font-extrabold">Media &amp; jadwal</h2><div class="mt-4 space-y-4"><div><label for="thumbnail" class="mb-1 block text-sm font-semibold">Thumbnail</label><input id="thumbnail" name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-xs"></div><div><label for="gallery_images" class="mb-1 block text-sm font-semibold">Galeri foto</label><input id="gallery_images" name="gallery_images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-xs"><p class="mt-1 text-xs text-slate-500">Maksimal 10 foto; setiap foto dikonversi WebP.</p></div><div><label for="published_at" class="mb-1 block text-sm font-semibold">Waktu tayang</label><input id="published_at" name="published_at" value="{{ old('published_at') }}" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></div></div></section>
     <div class="grid gap-2"><button name="intent" value="draft" class="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700">Simpan draft</button><button name="intent" value="submit" class="rounded-xl bg-[#006837] px-4 py-3 text-sm font-bold text-white hover:bg-[#064E3B]">Ajukan ke redaksi</button></div>
 </aside>
 </form>
@@ -57,7 +57,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (content.value) quill.root.innerHTML = content.value;
 
     content.form.addEventListener('submit', () => {
-        content.value = quill.root.innerHTML;
+        content.value = quill.getSemanticHTML();
     });
 });
 </script>

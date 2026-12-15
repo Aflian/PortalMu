@@ -18,7 +18,7 @@ class PurgeSoftDeletedPosts implements ShouldQueue
     {
         Post::onlyTrashed()
             ->where('deleted_at', '<=', now()->subDays(14))
-            ->with('media')
+            ->with(['media', 'gallery'])
             ->chunkById(100, function ($posts): void {
                 foreach ($posts as $post) {
                     foreach ($post->media as $media) {
@@ -26,10 +26,16 @@ class PurgeSoftDeletedPosts implements ShouldQueue
                         $media->delete();
                     }
 
-                    if ($post->thumbnail_path) {
-                        Storage::delete($post->thumbnail_path);
+                    foreach ($post->gallery as $media) {
+                        $media->deleteFile();
+                        $media->delete();
                     }
 
+                    if ($post->thumbnail_path) {
+                        Storage::disk('public')->delete($post->thumbnail_path);
+                    }
+
+                    $post->media()->delete();
                     $post->forceDelete();
                 }
             });

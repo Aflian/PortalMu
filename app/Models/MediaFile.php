@@ -36,6 +36,6 @@ class MediaFile extends Model
 
     public function deleteFile(): bool
     {
-        return Storage::disk(config('filesystems.default'))->delete(self::normalizePath($this->file_path));
+        return Storage::disk('public')->delete(self::normalizePath($this->file_path));
     }
 }

@@ -10,6 +10,10 @@ class ImageService
 {
     public function uploadAndProcess(UploadedFile $file, string $directory = 'posts', int $maxWidth = 1200, int $quality = 80): string
     {
+        if (! extension_loaded('gd')) {
+            throw new \RuntimeException('Ekstensi GD tidak tersedia untuk konversi gambar.');
+        }
+
         // Validate file is an image
         $mime = $file->getMimeType();
         if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
@@ -47,7 +51,7 @@ class ImageService
 
         // Generate unique filename with WebP extension
         $filename = Str::random(40).'.webp';
-        $path = 'posts/'.$filename;
+        $path = trim($directory, '/').'/'.$filename;
 
         // Save as WebP
         $tempPath = sys_get_temp_dir().'/'.$filename;

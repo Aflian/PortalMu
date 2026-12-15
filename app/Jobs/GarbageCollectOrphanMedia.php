@@ -23,7 +23,7 @@ class GarbageCollectOrphanMedia implements ShouldQueue
             ->orderBy('id')
             ->chunkById(100, function ($files): void {
                 foreach ($files as $file) {
-                    Storage::delete(MediaFile::normalizePath($file->file_path));
+                    Storage::disk('public')->delete(MediaFile::normalizePath($file->file_path));
                     DB::table('media_files')->where('id', $file->id)->delete();
 
                 }

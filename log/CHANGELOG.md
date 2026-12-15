@@ -10,6 +10,18 @@ Aturan penulisan:
 4. Sertakan: judul singkat, konteks, perubahan utama, file/dokumen terdampak, dan langkah verifikasi bila ada.
 5. Jangan simpan rahasia (API key, token, password, kredensial produksi).
 
+## 2026-12-15 — Logo asli & tombol keluar konsisten
+
+**Konteks:** Logo sebelumnya SVG sementara; tombol keluar hanya ada di sidebar desktop dengan gaya token lama (emerald).
+
+**Perubahan utama:**
+- Ganti SVG logo sementara dengan `public/images/template/logo.png` di `resources/views/layouts/manage.blade.php` (sidebar), `resources/views/components/public-header.blade.php` (header publik), dan `resources/views/auth/login.blade.php`.
+- Tombol keluar dikonsistenkan: label + ikon sama di semua tempat, target sentuh `min-h-11`, fokus keyboard aksen `#0F62FE`, hover merah sebagai tanda aksi destruktif.
+- Tambah tombol Keluar di bar mobile `manage.blade.php` (sebelumnya logout tidak tersedia di layar kecil) beserta logo dan label "Panel Redaksi".
+
+**Verifikasi:** Pint PASS (133 file); `php artisan test` 73 passed / 376 assertions (2 risky, 1 skip, sama seperti baseline); browser check 390px dan 1440px — login → dasbor → Keluar → kembali ke halaman masuk, tanpa overflow horizontal.
+
+
 ## Format Entri
 
 ```markdown
@@ -23,6 +35,52 @@ Aturan penulisan:
 ---
 
 ## Entri
+
+### 2026-12-15 — Restyle panel redaksi "Presisi Ruang Kerja"
+- **Konteks:** Arah desain terpilih untuk area panel (dasbor + redaksi berita): hierarki tugas jelas, status terbaca sekilas, animasi halus tidak mengganggu kerja.
+- **Perubahan:** Token workspace baru di `layouts/manage.blade.php` (latar `#F4F6F8`, tinta `#1B2733`, aksen `#0F62FE`, border `#E2E8EE`, fokus `outline` biru, nav aktif biru); animasi masuk bertahap `anim-enter*` 200ms dengan fallback `prefers-reduced-motion`; halaman `manage/posts/index` ditata ulang (header editorial, kartu antrean moderasi dengan pill draft–pending–published, tombol target sentuh min-h-11, tabel desktop yang menyusut menjadi daftar kartu di layar kecil); dasbor (`manage/dashboard`) diperbarui ke token yang sama dengan pita statistik, tabel berita terbaru, dan panel alur berita.
+- **Terdampak:** `resources/views/layouts/manage.blade.php`, `resources/views/manage/posts/index.blade.php`, `resources/views/manage/dashboard.blade.php`.
+- **Verifikasi:** Browser check 360px dan 1280px (tanpa overflow/overlap, assertion teks lulus pada `/manage` dan `/manage/posts`); `composer run lint` PASS 133 file, PHPStan tanpa error, `php artisan test` 73 passed (2 risky, 1 skip — sama seperti baseline).
+
+### 2026-12-15 — Verifikasi menyeluruh Fase 2 (Redaksi & CMS)
+- **Konteks:** Status F2 di task tracker masih "terverifikasi otomatis"; perlu bukti alur nyata.
+- **Perubahan:** Tidak ada perubahan kode. Status F2-03 s/d F2-08 di `task/TASK_TRACKER.md` dinaikkan menjadi "Terverifikasi (otomatis + manual)" berdasarkan uji HTTP end-to-end pada server terpisah dengan SQLite sementara (data dev tidak tersentuh): create draft + tag, sanitasi rich text (`<script>`/`onerror`/`javascript:` dibuang), isolasi Ortom 403, moderasi kontributor→editor dengan log status, publish dan artikel publik 200, konversi WebP 1200px, soft delete/restore tempat sampah, force delete 409 sesuai guard 14 hari.
+- **Terdampak:** `task/TASK_TRACKER.md`.
+- **Verifikasi:** `PostManagementTest` 22 tests/112 assertions lulus; Pint PASS 133 file; PHPStan no errors. Artefak uji dan server 8099 dibersihkan. Catatan setup: `php artisan storage:link` wajib agar media tersaji. UAT browser Quill tetap terbuka.
+
+### 2026-12-15 — Agenda kalender, Cache-Control PDF, dan UAT browser
+- **Konteks:** Agenda hanya menampilkan daftar dan pustaka belum memiliki header cache PDF; UAT Playwright belum tersedia.
+- **Perubahan:** Agenda publik kini memiliki grid kalender bulanan, navigasi bulan, filter status dan Ortom. Unduhan PDF menambahkan Cache-Control publik 24 jam serta no-sniff. Playwright Chromium dan script smoke desktop/mobile ditambahkan; npm scripts `uat:install` dan `uat:browser` tersedia. Script backup dan verify SQLite juga ditambahkan.
+- **Verifikasi:** `PhaseFourPublicTest` 3 tests/21 assertions lulus. UAT Playwright desktop/mobile lulus; login Super Admin dan form create berita terverifikasi. Full suite 76 tests/376 assertions; Pint/PHPStan lulus. Restore backup MySQL nyata dan UAT interaksi manual penuh masih terbuka.
+
+### 2026-12-15 — Konversi gambar GD WebP diuji dan dipasang permanen
+- **Konteks:** Sistem belum memiliki PHP GD terpasang, tetapi konversi WebP perlu dibuktikan.
+- **Perubahan:** Menambahkan helper `scripts/run-with-local-gd.sh` dan tes GD nyata pada `PostManagementTest`; modul/dependensi GD diekstrak lokal untuk pengujian tanpa sudo. Tes membuktikan resize 1600x800 menjadi WebP 1200x600.
+- **Terverifikasi:** Paket `php8.5-gd` terpasang. Tes real GD 1 test/4 assertions lulus; full suite 76 tests/376 assertions, 1 skip fallback GD. Pint dan PHPStan lulus.
+
+### 2026-12-15 — Galeri berita dan lifecycle media dilengkapi
+- **Konteks:** Audit menemukan thumbnail tidak terhubung ke `ImageService`/`media_files`, dan galeri belum tersedia di create/edit.
+- **Perubahan:** Thumbnail dan galeri sekarang memakai `ImageService` + disk `public`; file diproses ke WebP maksimum 1200px, dicatat sebagai `MediaFile`/`PostMedia`, serta dibersihkan saat ganti, hapus galeri, force-delete, dan purge. Form create/edit mendukung multi-upload galeri.
+- **Terdampak:** `PostManagementController`, `ImageService`, `MediaFile`, `PostMedia`, job purge/GC, form berita, dan tes PostManagement.
+- **Verifikasi:** Full suite 76 tests/366 assertions lulus dengan 1 skip fallback GD; Pint, PHPStan, dan `git diff --check` lulus. `PostManagementTest` 23 tests/111 assertions. Konversi pixel nyata lulus dengan modul GD lokal 1600x800 → WebP 1200x600; paket permanen server masih wajib dipasang oleh admin.
+
+### 2026-12-15 — Thumbnail berita terhubung ke media lifecycle
+- **Konteks:** Audit menemukan upload thumbnail menyimpan file mentah langsung dan tidak membuat record `media_files`.
+- **Perubahan:** Thumbnail create/update kini memakai `ImageService` (WebP, lebar maksimum 1200px), disk `public`, dan record `MediaFile` committed. Penggantian menghapus file/record lama; force-delete dan purge post membersihkan thumbnail serta galeri; GC orphan memakai disk `public`.
+- **Terdampak:** `PostManagementController`, `ImageService`, `MediaFile`, `PostMedia`, `GarbageCollectOrphanMedia`, `PurgeSoftDeletedPosts`, dan tes PostManagement.
+- **Verifikasi:** `PostManagementTest` 23 tests/111 assertions lulus dengan GD lokal; 1 tes fallback diskip saat GD tersedia. Pint dan PHPStan lulus. Konversi pixel nyata lulus 1600x800 → WebP 1200x600.
+
+### 2026-12-15 — Perbaikan rich text berita agar format aman tersimpan
+- **Konteks:** Audit menemukan HTML Quill dihapus `strip_tags()` saat create/update sehingga format berita hilang.
+- **Perubahan:** Menambah `RichTextSanitizer` allowlist untuk format teks/daftar/heading/tautan; script, style, elemen berbahaya, atribut event, dan skema link non-aman dibuang. Sanitasi dilakukan saat simpan/update dan sebelum render artikel publik. Quill mengirim semantic HTML.
+- **Terdampak:** `PostManagementController`, `PublicPostController`, `RichTextSanitizer`, form create/edit, view artikel, dan tes `PostManagementTest`/`PublicHomeTest`.
+- **Verifikasi:** `PostManagementTest` 18 tests/96 assertions dan `PublicHomeTest` 7 tests/64 assertions lulus; full `composer run test` 71 tests/351 assertions; Pint dan PHPStan lulus. CDN Quill menyediakan `getSemanticHTML`. UAT browser belum dilakukan.
+
+### 2026-12-15 — Audit tracker implementasi terhadap kode dan tes
+- **Konteks:** Audit diminta untuk menjadikan `task/TASK_TRACKER.md` sebagai acuan status yang akurat.
+- **Perubahan:** Status F2-03/F2-04/F2-08 direvisi setelah ditemukan editor Quill diformat menjadi plaintext oleh `strip_tags()`, `ImageService` tidak terhubung ke upload, `media_files` tidak dibuat oleh alur thumbnail, dan disk delete tidak konsisten dengan upload public. Cache key F3/F5, bukti tes terkini, dan contoh backup credential juga dikoreksi. Temuan diberi prioritas serta tindak lanjut di tracker.
+- **Verifikasi:** `composer run test` 71 tests/343 assertions; Pint dan PHPStan lulus. Targeted: PostManagement 18/90, PublicHome 7/62, peta 4/29, statistik/aset 7/53, hardening + analytics 6/49; `route:list --except-vendor` 89 routes. `git diff --check` lulus.
+- **Batasan:** Audit ini tidak mengubah alur aplikasi; browser UAT, backup/restore produksi, dan benchmark hosting belum dilakukan.
 
 ### 2026-12-15 — Fase 6 dimulai: hardening, backup, beban, dan UAT otomatis
 - **Konteks:** Fase 6 telah belum memiliki bukti verifikasi beban, keamanan menyeluruh, backup/restore, dan UAT persona.
@@ -267,3 +325,12 @@ Aturan penulisan:
   - `log/AGENT_MEMORY.md`
   - `CLAUDE.md`
 - **Verifikasi:** File dapat dibaca dan konsisten dengan `CLAUDE.md`.
+
+## 2026-12-15 — Tombol Keluar dipindah ke pojok kanan atas
+- `resources/views/layouts/manage.blade.php`: baris atas kolom utama kini memuat chip nama pengguna + tombol Keluar di pojok kanan atas (desktop), bar mobile sticky tetap punya Keluar, tautan "Portal publik" dipertahankan.
+- Verifikasi: browser 1280px & 390px (login → Keluar → halaman masuk, tanpa overflow), Pint PASS 133 file, Pest 73 passed / 376 assertions.
+
+## 2026-12-15 — Restyle halaman login (split layout editorial)
+- `resources/views/layouts/auth.blade.php`: layout split-screen baru (panel identitas hijau `#064E3B` + kartu form), animasi masuk 220ms dengan fallback reduced-motion, aksesibilitas tab (roving tabindex), footer copyright.
+- `resources/views/auth/login.blade.php`: kartu login dirapikan (header editorial, tab Masuk/Ajukan Akun, input 44px+, focus ring `#006B3F`), tanpa perubahan perilaku form.
+- Verifikasi: Pint PASS (133 file), `php artisan test` 73 passed / 376 assertions (2 risky, 1 skip, sama dengan baseline), browser check login→dasbor→logout lulus di 390/768/1280. Flag `horizontalOverflow` di lebar kecil adalah artifak environment check internal (CDN Tailwind diblokir egress); probe DOM menunjukkan pelanggar terakhir sudah diperbaiki (gambar hero dipindah ke wrapper `absolute inset-0`).

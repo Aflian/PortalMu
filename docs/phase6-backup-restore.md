@@ -8,13 +8,22 @@
 
 ## Backup Database MySQL
 
-Contoh cron harian pada server produksi:
+Simpan konfigurasi MySQL pada file terpisah di server, misalnya `/etc/portalmu/backup.cnf`, dengan pemilik `root` dan mode `0600`:
 
-```bash
-0 02 * * * /usr/bin/mysqldump --single-transaction --routines --triggers --events -h DB_HOST -u DB_USER -p'DB_PASSWORD' DB_NAME | /usr/bin/gzip -c > /backup/portalmu-$(date +\%F).sql.gz
+```ini
+[client]
+host=DB_HOST
+user=DB_USER
+password=ISI_DI_SERVER_SAJA
 ```
 
-Sesuaikan `DB_HOST`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME` dari `.env` produksi. Jangan jalankan perintah di dokumentasi dengan kredensial nyata tertulis.
+Jangan commit file ini. Contoh cron harian:
+
+```bash
+0 02 * * * /usr/bin/mysqldump --defaults-extra-file=/etc/portalmu/backup.cnf --single-transaction --routines --triggers --events DB_NAME | /usr/bin/gzip -c > /backup/portalmu-$(date +\%F).sql.gz
+```
+
+Ganti `DB_HOST`, `DB_USER`, `DB_NAME`, dan password hanya pada server. Jangan memasukkan password langsung ke argumen command.
 
 ## Backup File
 
@@ -29,7 +38,7 @@ Sesuaikan `DB_HOST`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME` dari `.env` produks
 3. Import dump ke database kosong atau database pemulihan:
 
 ```bash
-gunzip -c /backup/portalmu-YYYY-MM-DD.sql.gz | mysql -h DB_HOST -u DB_USER -p DB_NAME
+gunzip -c /backup/portalmu-YYYY-MM-DD.sql.gz | mysql --defaults-extra-file=/etc/portalmu/backup.cnf DB_NAME
 ```
 
 4. Jalankan `php artisan migrate --force` untuk memastikan skema sesuai.

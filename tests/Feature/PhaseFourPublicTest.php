@@ -81,8 +81,14 @@ it('shows upcoming published agenda and hides unpublished ones', function () {
 
     $this->get(route('public.agenda'))
         ->assertOk()
+        ->assertSee('Kalender kegiatan cabang')
+        ->assertSee('Daftar agenda')
         ->assertSee('Kajian Ahad Pagi')
         ->assertDontSee('Agenda Rahasia');
+
+    $this->get(route('public.agenda', ['month' => now()->addMonth()->format('Y-m')]))
+        ->assertOk()
+        ->assertSee(now()->addMonth()->translatedFormat('F Y'));
 });
 
 it('lists published documents and serves download with buffered counter', function () {
@@ -110,6 +116,11 @@ it('lists published documents and serves download with buffered counter', functi
         ->assertOk()
         ->assertSee('Surat Edaran Ramadhan');
 
-    $this->get(route('public.documents.download', $document))->assertOk();
+    $download = $this->get(route('public.documents.download', $document))->assertOk();
+    $cacheControl = (string) $download->headers->get('Cache-Control');
+    expect($cacheControl)->toContain('max-age=86400')
+        ->and($cacheControl)->toContain('public')
+        ->and($cacheControl)->toContain('immutable');
+    $download->assertHeader('X-Content-Type-Options', 'nosniff');
     expect(Cache::get("dl:doc:{$document->id}"))->toBe(1);
 });
