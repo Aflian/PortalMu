@@ -8,6 +8,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @include('components.portal-theme')
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
     @include('components.gtm-body')

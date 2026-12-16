@@ -23,6 +23,7 @@
         @keyframes reveal { to { opacity: 1; transform: none; } }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen">
     @include('components.gtm-body')

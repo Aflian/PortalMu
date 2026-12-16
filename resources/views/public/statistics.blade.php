@@ -24,6 +24,7 @@
         .stat-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen">
     @include('components.gtm-body')

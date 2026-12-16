@@ -32,6 +32,7 @@
     @media (max-width: 639px) { #aum-map { min-height: 390px; } }
   </style>
   @include('components.gtm-head')
+  @include('components.adsense-head')
 </head>
 <body class="min-h-screen bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40 text-light-on-surface antialiased">
   @include('components.gtm-body')

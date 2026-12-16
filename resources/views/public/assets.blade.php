@@ -17,6 +17,7 @@
         a:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen">
     @include('components.gtm-body')

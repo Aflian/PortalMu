@@ -18,6 +18,7 @@
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen bg-[#F6FBF4] text-[#181D19]">
     @include('components.gtm-body')

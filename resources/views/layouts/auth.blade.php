@@ -15,6 +15,7 @@
         @media (min-width: 1024px) { .auth-aside { display: flex; flex-direction: column; justify-content: space-between; } }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen">
     @include('components.gtm-body')

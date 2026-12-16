@@ -19,6 +19,7 @@
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
     </style>
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40">
     @include('components.gtm-body')

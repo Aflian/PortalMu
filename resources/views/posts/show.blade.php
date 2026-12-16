@@ -123,6 +123,7 @@
     }
   </style>
   @include('components.gtm-head')
+  @include('components.adsense-head')
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
   @include('components.gtm-body')

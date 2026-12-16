@@ -39,6 +39,7 @@
     </style>
     @stack('head')
     @include('components.gtm-head')
+    @include('components.adsense-head')
 </head>
 <body class="min-h-screen bg-[#F4F6F8] text-[#1B2733]">
     @include('components.gtm-body')

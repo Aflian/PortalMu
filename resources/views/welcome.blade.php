@@ -99,6 +99,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
   @include('components.gtm-head')
+  @include('components.adsense-head')
 </head>
 <body class="bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40 text-light-on-surface font-body antialiased">
   @include('components.gtm-body')
