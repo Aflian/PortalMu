@@ -38,3 +38,9 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Artefak pengujian lokal
+/uat-e2e.tmp.mjs
+*.tmp.mjs
+/test-results
+/playwright-report
