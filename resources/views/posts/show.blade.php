@@ -200,11 +200,9 @@
             <a href="https://wa.me/?text={{ urlencode($shareText) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-sm bg-[#0D7167] px-4 font-label text-label-lg text-white hover:bg-[#07564C] active:bg-[#064E3B]">Bagikan di WhatsApp</a>
           </div>
 
-          @if ($post->thumbnail_path)
-            <figure class="mt-gutter-lg overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
-              <img src="{{ \Illuminate\Support\Facades\Storage::url($post->thumbnail_path) }}" alt="{{ $post->title }}" width="1200" height="750" fetchpriority="high" class="aspect-[16/10] w-full object-cover">
-            </figure>
-          @endif
+          <figure class="mt-gutter-lg overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+            <x-post-thumb :post="$post" :alt="$post->title" width="1200" height="750" fetchpriority="high" class="aspect-[16/10] w-full object-cover" />
+          </figure>
 
           @if (trim(strip_tags($post->content ?? '')) !== '')
             <div class="article-content mt-gutter-lg">
@@ -252,11 +250,7 @@
             <div class="mt-gutter-lg grid gap-gutter-md sm:grid-cols-2 lg:grid-cols-3">
               @foreach ($relatedPosts as $related)
                 <article class="overflow-hidden rounded-sm border border-light-outline-variant bg-light-surface-container-lowest">
-                  @if ($related->thumbnail_path)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($related->thumbnail_path) }}" alt="" width="640" height="400" loading="lazy" class="aspect-[16/10] w-full object-cover">
-                  @else
-                    <div class="aspect-[16/10] w-full bg-light-surface-container"></div>
-                  @endif
+                  <x-post-thumb :post="$related" width="640" height="400" loading="lazy" class="aspect-[16/10] w-full object-cover" />
                   <div class="p-4">
                     @if ($related->ortom)
                       <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">

@@ -171,9 +171,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="lg:col-span-8 min-w-0">
             @if ($hero)
               <article class="relative rounded-3xl overflow-hidden shadow-xl shadow-emerald-900/20 min-h-[360px] lg:min-h-[500px] h-full flex flex-col justify-end group bg-gradient-to-br from-emerald-700 to-teal-900">
-                @if ($hero->thumbnail_path)
-                  <img src="{{ \Illuminate\Support\Facades\Storage::url($hero->thumbnail_path) }}" alt="{{ $hero->title }}" width="1200" height="750" fetchpriority="high" class="absolute inset-0 w-full h-full object-cover transition-transform duration-surface-enter group-hover:scale-[1.02]">
-                @endif
+                <div class="absolute inset-0">
+                  <x-post-thumb :post="$hero" :alt="$hero->title" width="1200" height="750" fetchpriority="high" class="w-full h-full object-cover transition-transform duration-surface-enter group-hover:scale-[1.02]" />
+                </div>
                 <div class="absolute inset-0 bg-gradient-to-t from-emerald-950/95 via-emerald-950/45 to-transparent" aria-hidden="true"></div>
                 <div class="relative z-10 p-6 md:p-8 flex flex-col gap-3 text-light-inverse-on-surface">
                   <div class="flex flex-wrap items-center gap-2">
@@ -207,9 +207,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               @forelse ($featuredPosts as $item)
                 <article class="p-3 flex gap-4 group rounded-2xl bg-white shadow-sm ring-1 ring-emerald-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
                   <a href="{{ route('posts.show', $item->slug) }}" class="w-28 aspect-[4/3] shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-200 self-start" tabindex="-1" aria-hidden="true">
-                    @if ($item->thumbnail_path)
-                      <img src="{{ \Illuminate\Support\Facades\Storage::url($item->thumbnail_path) }}" alt="" width="640" height="480" loading="lazy" class="w-full h-full object-cover">
-                    @endif
+                    <x-post-thumb :post="$item" compact width="640" height="480" loading="lazy" class="w-full h-full object-cover" />
                   </a>
                   <div class="min-w-0 flex flex-col gap-1.5">
                     @if ($item->ortom)
@@ -256,9 +254,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             @foreach ($feedPosts as $item)
               <a href="{{ route('posts.show', $item->slug) }}" class="news-card group flex flex-col sm:flex-row gap-4 p-3 rounded-2xl bg-white shadow-sm ring-1 ring-emerald-900/5 transition hover:-translate-y-0.5 hover:shadow-xl hover:ring-emerald-300">
                 <div class="w-full sm:w-60 aspect-[16/10] shrink-0 self-start rounded-xl overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-200">
-                  @if ($item->thumbnail_path)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($item->thumbnail_path) }}" alt="{{ $item->title }}" width="640" height="400" loading="lazy" class="w-full h-full object-cover transition-transform duration-surface-enter group-hover:scale-[1.03]">
-                  @endif
+                  <x-post-thumb :post="$item" width="640" height="400" loading="lazy" class="w-full h-full object-cover transition-transform duration-surface-enter group-hover:scale-[1.03]" />
                 </div>
                 <div class="min-w-0 flex flex-col gap-2">
                   <div class="flex flex-wrap items-center gap-2 font-label text-label-sm uppercase">

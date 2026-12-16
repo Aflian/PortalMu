@@ -31,9 +31,7 @@
             <section class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Berita dalam arsip">
                 @foreach ($posts as $post)
                     <article class="overflow-hidden rounded border border-[#BEC9BF] bg-white">
-                        @if ($post->thumbnail_path)
-                            <img src="{{ \Illuminate\Support\Facades\Storage::url($post->thumbnail_path) }}" alt="" width="640" height="400" loading="lazy" class="aspect-[16/10] w-full object-cover">
-                        @endif
+                        <x-post-thumb :post="$post" width="640" height="400" loading="lazy" class="aspect-[16/10] w-full object-cover" />
                         <div class="p-4">
                             @if ($post->ortom)<p class="text-xs font-semibold text-[#006B3F]">{{ $post->ortom->name }}</p>@endif
                             <h2 class="mt-2 text-lg font-bold leading-6"><a href="{{ route('posts.show', $post->slug) }}" class="hover:text-[#006B3F]">{{ $post->title }}</a></h2>

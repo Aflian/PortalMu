@@ -64,9 +64,9 @@
                 @if ($lead)
                     <article class="group mb-8 grid overflow-hidden rounded-3xl bg-white shadow-lg shadow-emerald-900/10 ring-1 ring-emerald-900/5 lg:grid-cols-2">
                         <div class="aspect-[16/10] overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-200 lg:aspect-auto lg:min-h-[340px] lg:relative">
-                            @if ($lead->thumbnail_path)
-                                <img src="{{ \Illuminate\Support\Facades\Storage::url($lead->thumbnail_path) }}" alt="" width="960" height="600" fetchpriority="high" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 lg:absolute lg:inset-0">
-                            @endif
+                            <div class="h-full w-full lg:absolute lg:inset-0">
+                                <x-post-thumb :post="$lead" width="960" height="600" fetchpriority="high" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                            </div>
                         </div>
                         <div class="flex flex-col justify-center gap-4 p-6 sm:p-8">
                             <div class="flex flex-wrap items-center gap-2 text-xs font-bold uppercase">
@@ -93,9 +93,7 @@
                         @foreach ($rest as $post)
                             <article class="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-emerald-900/5 transition hover:-translate-y-1 hover:shadow-xl hover:ring-emerald-300">
                                 <div class="aspect-[16/10] overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-200">
-                                    @if ($post->thumbnail_path)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::url($post->thumbnail_path) }}" alt="" width="640" height="400" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
-                                    @endif
+                                    <x-post-thumb :post="$post" width="640" height="400" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                                 </div>
                                 <div class="flex flex-1 flex-col p-5">
                                     <div class="flex items-center justify-between gap-3 text-xs">
