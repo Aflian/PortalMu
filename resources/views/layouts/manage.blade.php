@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dasbor') — {{ config('app.name') }}</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @include('components.portal-theme')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,15 +165,25 @@
             </div>
             @endif
             @if (session('status'))
-                <p role="status" class="anim-enter mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">{{ session('status') }}</p>
+                <x-notification type="success">{{ session('status') }}</x-notification>
+            @endif
+            @if (session('error'))
+                <x-notification>{{ session('error') }}</x-notification>
             @endif
             @if ($errors->any())
-                <p role="alert" class="anim-enter mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{{ $errors->first() }}</p>
+                <x-notification>
+                    <ul class="list-inside list-disc space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </x-notification>
             @endif
             @yield('content')
         </main>
         </div>
     </div>
+    @include('components.page-loader')
     @stack('scripts')
 </body>
 </html>

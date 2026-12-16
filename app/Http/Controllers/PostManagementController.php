@@ -17,6 +17,7 @@ use App\Services\RichTextSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -76,7 +77,9 @@ class PostManagementController extends Controller
             || ($user->hasPermission('berita.ubah_sendiri') && $post->user_id === $user->id && (int) $post->ortom_id === (int) $user->ortom_id),
             403,
         );
-        abort_unless(in_array($post->status, ['draft', 'revision'], true) && ! $post->trashed(), 422);
+        $canEditPublished = in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)
+            || ($user->role?->name === 'admin-ortom' && $user->hasPermission('berita.ubah_ortom'));
+        abort_unless(! $post->trashed() && ($post->status !== 'published' || $canEditPublished), 422);
 
         return view('manage.posts.edit', [
             'post' => $post->load('tags'),
@@ -85,10 +88,37 @@ class PostManagementController extends Controller
         ]);
     }
 
+    private function guardOversizedUploads(Request $request): void
+    {
+        $candidates = [];
+        if ($request->file('thumbnail') !== null) {
+            $candidates['thumbnail'] = $request->file('thumbnail');
+        }
+        $gallery = $request->file('gallery_images', []);
+        $gallery = is_array($gallery) ? $gallery : [$gallery];
+        foreach ($gallery as $index => $file) {
+            $candidates["gallery_images.$index"] = $file;
+        }
+
+        $limit = ini_get('upload_max_filesize') ?: '2M';
+        $errors = [];
+        foreach ($candidates as $field => $file) {
+            if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                $errors[$field] = "Ukuran berkas melebihi batas server (maksimal $limit per berkas). Kompres gambar lalu unggah ulang.";
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
     public function store(Request $request, RichTextSanitizer $sanitizer, ImageService $imageService): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->hasPermission('berita.buat'), 403);
+
+        $this->guardOversizedUploads($request);
 
         $isGlobal = in_array($user->role?->name, ['super-admin', 'editor-mpi'], true);
         $data = $request->validate([
@@ -137,7 +167,7 @@ class PostManagementController extends Controller
             'excerpt' => $data['excerpt'] ?? null,
             'content' => $sanitizer->sanitize($data['content'] ?? null),
             'thumbnail_path' => $thumbnailPath,
-            'published_at' => ($data['intent'] === 'submit' && ($data['published_at'] ?? null)) ? $data['published_at'] : ($data['published_at'] ?? null),
+            'published_at' => $this->scheduledAt($data['published_at'] ?? null),
             'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
         ]);
         if ($thumbnailPath) {
@@ -217,7 +247,11 @@ class PostManagementController extends Controller
         } else {
             abort_unless($user->hasPermission('berita.ubah_sendiri') && $post->user_id === $user->id && (int) $post->ortom_id === (int) $user->ortom_id, 403);
         }
-        abort_unless(in_array($post->status, ['draft', 'revision'], true), 422);
+        $canEditPublished = in_array($user->role?->name, ['super-admin', 'editor-mpi'], true)
+            || ($user->role?->name === 'admin-ortom' && $user->hasPermission('berita.ubah_ortom'));
+        abort_unless($post->status !== 'published' || $canEditPublished, 422);
+
+        $this->guardOversizedUploads($request);
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -244,14 +278,14 @@ class PostManagementController extends Controller
             'slug' => $data['slug'],
             'excerpt' => $data['excerpt'] ?? null,
             'content' => $sanitizer->sanitize($data['content'] ?? null),
-            'status' => $data['intent'] === 'submit' ? 'pending' : 'draft',
+            'status' => $post->status === 'published' ? 'published' : ($data['intent'] === 'submit' ? 'pending' : 'draft'),
         ];
         if (isset($data['category_id'])) {
             $update['category_id'] = $data['category_id'];
         }
         if ($data['intent'] === 'submit' && isset($data['published_at'])) {
-            $update['published_at'] = $data['published_at'];
-        } elseif ($data['intent'] !== 'submit' && isset($data['published_at'])) {
+            $update['published_at'] = $this->scheduledAt($data['published_at']);
+        } elseif ($post->status !== 'published' && $data['intent'] !== 'submit' && isset($data['published_at'])) {
             $update['published_at'] = null;
         }
         $oldThumbnail = $post->thumbnail_path;
@@ -452,5 +486,14 @@ class PostManagementController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => 'Keputusan moderasi disimpan.'])
             : back()->with('status', 'Keputusan moderasi disimpan.');
+    }
+
+    private function scheduledAt(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return Carbon::parse($value, 'Asia/Jakarta')->timezone('UTC')->format('Y-m-d H:i:s');
     }
 }

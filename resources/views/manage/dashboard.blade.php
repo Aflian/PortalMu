@@ -44,7 +44,7 @@
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[640px] text-left text-sm">
-                <thead class="border-b border-[#EEF2F6] bg-[#F4F6F8] text-[#5B6B7A]"><tr><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Judul</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Ortom</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Status</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Diperbarui</th></tr></thead>
+                <thead class="border-b border-[#EEF2F6] bg-[#F4F6F8] text-[#5B6B7A]"><tr><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Judul</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Ortom</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Status</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Diperbarui</th><th class="px-5 py-3 text-xs font-bold uppercase tracking-wide">Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($recentPosts as $post)
                     @php
@@ -56,9 +56,17 @@
                         <td class="px-5 py-4 text-[#1B2733]">{{ $post->ortom?->name ?? '—' }}</td>
                         <td class="px-5 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ $statusStyle }}">{{ $statusLabel }}</span></td>
                         <td class="px-5 py-4 font-mono text-xs tabular-nums text-[#5B6B7A]">{{ $post->updated_at?->diffForHumans() }}</td>
+                        <td class="px-5 py-4"><div class="flex flex-wrap gap-2">
+                            @if (! $post->trashed() && ($post->status === 'published' ? ($isGlobal || $user->hasPermission('berita.ubah_ortom')) : ($isGlobal || $user->hasPermission('berita.ubah_ortom') || ($post->user_id === $user->id && in_array($post->status, ['draft', 'revision'])))))
+                                <a class="inline-flex min-h-9 items-center rounded-lg border border-[#D7DEE5] bg-white px-3 text-xs font-bold text-[#0F62FE] transition-colors duration-150 hover:bg-[#E8F0FE]" href="{{ route('manage.posts.edit', $post->id) }}">Edit</a>
+                            @endif
+                            @if ($post->status === 'published')
+                                <a class="inline-flex min-h-9 items-center rounded-lg border border-[#D7DEE5] bg-white px-3 text-xs font-bold text-[#0F62FE] transition-colors duration-150 hover:bg-[#E8F0FE]" href="{{ route('posts.show', $post->slug) }}">Lihat</a>
+                            @endif
+                        </div></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-5 py-10 text-center text-sm text-[#5B6B7A]">Belum ada berita pada cakupan Anda.</td></tr>
+                    <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-[#5B6B7A]">Belum ada berita pada cakupan Anda.</td></tr>
                 @endforelse
                 </tbody>
             </table>

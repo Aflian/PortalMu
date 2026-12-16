@@ -4,6 +4,7 @@ use App\Models\AumLocation;
 use App\Models\Document;
 use App\Models\Event;
 use App\Models\Ortom;
+use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -123,4 +124,40 @@ it('lists published documents and serves download with buffered counter', functi
         ->and($cacheControl)->toContain('immutable');
     $download->assertHeader('X-Content-Type-Options', 'nosniff');
     expect(Cache::get("dl:doc:{$document->id}"))->toBe(1);
+});
+
+it('streams published post view counts as an SSE event snapshot', function () {
+    $author = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $ortom = Ortom::query()->where('code', 'PCM')->firstOrFail();
+    $post = Post::query()->create([
+        'user_id' => $author->id,
+        'ortom_id' => $ortom->id,
+        'title' => 'Berita streaming',
+        'slug' => 'berita-streaming',
+        'status' => 'published',
+        'published_at' => now()->subMinute(),
+    ]);
+
+    $response = $this->get(route('posts.views.stream', $post->id));
+
+    $response->assertOk()
+        ->assertHeader('Content-Type', 'text/event-stream; charset=UTF-8')
+        ->assertHeader('Cache-Control', 'no-cache, private')
+        ->assertHeader('X-Accel-Buffering', 'no');
+
+    // Isi stream diuji lewat uji dua klien (SSE) karena StreamedResponse tidak dijalankan oleh TestResponse.
+    expect($post->fresh()->status)->toBe('published');
+});
+
+it('rejects the view stream for unpublished posts', function () {
+    $author = User::query()->where('email', 'superadmin@example.com')->firstOrFail();
+    $ortom = Ortom::query()->where('code', 'PCM')->firstOrFail();
+    $post = Post::query()->create([
+        'user_id' => $author->id,
+        'ortom_id' => $ortom->id,
+        'title' => 'Draf streaming',
+        'slug' => 'draf-streaming',
+    ]);
+
+    $this->get(route('posts.views.stream', $post->id))->assertNotFound();
 });

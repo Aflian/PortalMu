@@ -115,7 +115,7 @@
                 <div class="col-span-2 flex gap-1"><dt class="font-semibold">Penulis:</dt><dd class="truncate text-[#1B2733]">{{ $post->author?->name }}</dd></div>
             </dl>
             <div class="mt-3 flex flex-wrap gap-2">
-                @if (in_array($post->status, ['draft', 'revision']) && ($post->user_id === $user->id || $user->hasPermission('berita.ubah_ortom')))
+                @if (! $post->trashed() && ($post->status === 'published' ? (in_array($user->role?->name, ['super-admin', 'editor-mpi'], true) || $user->hasPermission('berita.ubah_ortom')) : (in_array($user->role?->name, ['super-admin', 'editor-mpi'], true) || $user->hasPermission('berita.ubah_ortom') || ($post->user_id === $user->id && in_array($post->status, ['draft', 'revision'])))))
                     <a class="inline-flex min-h-11 items-center rounded-lg border border-[#D7DEE5] bg-white px-3 text-sm font-bold text-[#0F62FE] transition-colors duration-150 hover:bg-[#E8F0FE]" href="{{ route('manage.posts.edit', $post->id) }}">Edit</a>
                 @endif
                 @if ($post->status === 'published')

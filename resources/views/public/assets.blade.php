@@ -73,5 +73,6 @@
         </div>
     </main>
     <x-public-footer />
+    @include('components.page-loader')
 </body>
 </html>

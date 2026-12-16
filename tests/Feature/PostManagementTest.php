@@ -15,6 +15,9 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\ImageService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Exceptions\PostTooLargeException;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -516,4 +519,29 @@ it('renders the role-aware management dashboard', function () {
         ->assertOk()
         ->assertSee($contributor->ortom->name)
         ->assertSee('Cakupan');
+});
+
+it('rejects uploads that exceed the server upload limit with a clear message', function () {
+    $author = User::query()->where('email', 'kontributor.pm@example.com')->firstOrFail();
+    $category = Category::query()->firstOrFail();
+    $tmp = tempnam(sys_get_temp_dir(), 'upl');
+    file_put_contents($tmp, 'x');
+    $file = new UploadedFile($tmp, 'besar.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+
+    $this->actingAs($author)->postJson(route('manage.posts.store'), [
+        'title' => 'Berita terlalu besar',
+        'slug' => 'berita-terlalu-besar',
+        'category_id' => $category->id,
+        'intent' => 'draft',
+        'thumbnail' => $file,
+    ])->assertUnprocessable()->assertJsonValidationErrors(['thumbnail']);
+});
+
+it('renders a friendly 413 page when the POST body exceeds post_max_size', function () {
+    $request = Request::create('/manage/posts', 'POST');
+    $response = app(ExceptionHandler::class)
+        ->render($request, new PostTooLargeException);
+
+    expect($response->getStatusCode())->toBe(413)
+        ->and($response->getContent())->toContain('terlalu besar');
 });

@@ -10,6 +10,31 @@ Aturan penulisan:
 4. Sertakan: judul singkat, konteks, perubahan utama, file/dokumen terdampak, dan langkah verifikasi bila ada.
 5. Jangan simpan rahasia (API key, token, password, kredensial produksi).
 
+## 2026-12-15 — Loading overlay & progress bar untuk transisi halaman
+
+**Konteks:** Perpindahan halaman, submit form (termasuk masuk/keluar), dan pengalihan setelah aksi tidak memberi umpan balik apa pun, sehingga pengguna tidak tahu permintaan sedang diproses.
+
+**Perubahan utama:**
+- Komponen baru `resources/views/components/page-loader.blade.php`: progress bar 3 px di tepi atas (muncul seketika saat klik tautan/submit) plus overlay kartu berisi logo, spinner, dan label status setelah 200 ms — hanya tampil bila navigasi memang lambat, jadi tidak ada kedipan pada halaman yang cepat.
+- Perilaku: mengabaikan tautan `target=_blank`, `download`, `mailto:`/`tel:`, anchor halaman yang sama, klik dengan modifier (Ctrl/Cmd/Shift/Alt), dan elemen `data-no-loader`; reset otomatis saat `pageshow` dari bfcache dan pengaman 15 detik agar overlay tidak macet bila navigasi batal.
+- Animasi 160–200 ms dengan fallback `prefers-reduced-motion`; label menyesuaikan konteks (`Memuat halaman…` / `Memproses permintaan…`); `aria-busy` diset selama memuat.
+- Dipasang di semua layout dan halaman mandiri: `layouts/manage`, `layouts/auth`, `welcome`, `posts/archive`, `posts/show`, `channels/show`, `public/{agenda,assets,documents,map,statistics}`, `manage/taxonomies/index`.
+
+**Verifikasi:** Uji browser Playwright pada 390 px dan 1280 px: 32/32 lulus — progress bar tampil saat klik tautan (`{lebar:1280, tinggi:3, top:0}`), overlay penuh tampil saat submit login (label `Memproses permintaan…`, logo 447 px termuat), overlay bersih di halaman tujuan, anchor halaman sama tidak memicu apa pun, tanpa error JavaScript, dan tanpa scroll horizontal di `/login`, `/`, `/posts`, `/agenda`, `/manage`, `/manage/posts`. Pint PASS (133 file); PHPStan no errors; `php artisan test` 75 passed / 385 assertions (2 risky, 1 skip GD — sama dengan baseline).
+
+## 2026-12-15 — Jumlah pembaca realtime via SSE
+
+**Konteks:** Angka pembaca berita hanya berubah saat halaman dimuat ulang; hitungan dari pembaca lain tidak tampil secara live. Job `FlushPostViewCounters` tetap jalan tiap 5 menit untuk sinkronisasi `views_count`.
+
+**Perubahan utama:**
+- Tambah endpoint SSE `GET /posts/{post}/views/stream` (`routes/web.php`, `app/Http/Controllers/PostViewController.php::stream`): event ber-version (`type: post.views`, `v: 1`), snapshot total, ping antar-tick, retry 3 detik, stream maksimum 25 detik agar aman terhadap `max_execution_time`; EventSource di sisi klien menyambung ulang otomatis dan menerima snapshot terbaru.
+- Hitungan tampil = `posts.views_count` + buffer `post_view_counters` (metode sama dengan `PublicPostController`), jadi tidak ada angka yang tertinggal sebelum flush.
+- Halaman artikel (`resources/views/posts/show.blade.php`) memakai `EventSource` pada `[data-view-count]` dan merender total terbaru tanpa muat ulang.
+- Akses stream tetap melewati throttle 30/menit dan hanya untuk berita published.
+
+**Verifikasi:** Uji dua klien pada server multi-worker: klien A membuka stream (total 1), klien B POST views (`counted:true`), klien A menerima event `views` dengan `total: 2` dalam ±5 detik; ping antar-tick terkirim; guard anti-spam per IP berfungsi (`counted:false` pada baca kedua dalam 15 menit). Pint PASS (133 file); PHPStan no errors; `php artisan test` 73 passed / 376 assertions (sama dengan baseline). Catatan: `php artisan serve` bawaan satu worker — koneksi SSE menahan worker 25 detik; untuk dev dengan banyak tab, jalankan `PHP_CLI_SERVER_WORKERS=4 php artisan serve` (produksi php-fpm tidak terdampak).
+
+
 ## 2026-12-15 — Logo asli & tombol keluar konsisten
 
 **Konteks:** Logo sebelumnya SVG sementara; tombol keluar hanya ada di sidebar desktop dengan gaya token lama (emerald).

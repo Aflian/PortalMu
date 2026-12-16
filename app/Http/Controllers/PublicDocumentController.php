@@ -27,11 +27,13 @@ class PublicDocumentController extends Controller
 
         $documents = $query->paginate(12)->withQueryString();
         $categories = Document::query()->public()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
+        $totalDownloads = (int) Document::query()->public()->sum('download_count');
 
         return view('public.documents', [
             'documents' => $documents,
             'categories' => $categories,
             'activeCategory' => $category,
+            'totalDownloads' => $totalDownloads,
         ]);
     }
 

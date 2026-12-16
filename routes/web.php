@@ -42,6 +42,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
 Route::post('/register', [AuthController::class, 'apply'])->middleware('throttle:register')->name('register');
 Route::post('/posts/{post}/views', [PostViewController::class, 'store'])->middleware('throttle:60,1')->name('posts.views');
+Route::get('/posts/{post}/views/stream', [PostViewController::class, 'stream'])->middleware('throttle:30,1')->name('posts.views.stream');
 Route::get('/posts/{post:slug}', [PublicPostController::class, 'show'])->name('posts.show');
 Route::get('/password/reset', [PasswordResetController::class, 'requestReset'])->name('password.reset-link');
 Route::post('/password/reset/request', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:reset-password')->name('password.reset-request');

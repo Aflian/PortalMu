@@ -292,19 +292,37 @@
       const counter = document.querySelector('[data-view-count]');
       if (!counter) return;
 
+      const format = function (value) {
+        return new Intl.NumberFormat('id-ID').format(value) + ' pembaca';
+      };
+
+      const render = function (total) {
+        counter.dataset.count = String(total);
+        counter.textContent = format(total);
+      };
+
       fetch('{{ route('posts.views', $post->id) }}', {
         method: 'POST',
         headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
       }).then(function (response) {
         if (!response.ok) throw new Error('Gagal mencatat pembaca');
         return response.json();
-      }).then(function (result) {
-        if (!result.counted) return;
-        const count = Number(counter.dataset.count || 0) + 1;
-        counter.dataset.count = String(count);
-        counter.textContent = new Intl.NumberFormat('id-ID').format(count) + ' pembaca';
       }).catch(function () {});
+
+      if (typeof EventSource === 'undefined') return;
+
+      const source = new EventSource('{{ route('posts.views.stream', $post->id) }}');
+
+      source.addEventListener('views', function (event) {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'post.views' && data.v === 1 && typeof data.total === 'number') {
+            render(data.total);
+          }
+        } catch (error) {}
+      });
     })();
   </script>
+    @include('components.page-loader')
 </body>
 </html>

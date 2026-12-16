@@ -11,8 +11,9 @@
         <div>
             <label for="password" class="mb-1.5 block text-xs font-bold text-[#181D19]">Kata sandi baru</label>
             <input id="password" type="password" name="password" required autocomplete="new-password" class="min-h-12 w-full rounded-[6px] border border-[#BEC9BF] px-3 py-3 text-sm outline-none focus:border-[#006B3F] focus:ring-2 focus:ring-[#006B3F]/20">
-            @error('password') <p class="mt-1 text-sm text-[#93000A]" role="alert">{{ $message }}</p> @enderror
+            @error('password') <p class="mt-1 text-sm font-semibold text-[#93000A]" role="alert">{{ $message }}</p> @enderror
         </div>
+        @if ($errors->any())<x-notification>{{ $errors->first() }}</x-notification>@endif
         <div>
             <label for="password-confirmation" class="mb-1.5 block text-xs font-bold text-[#181D19]">Ulangi kata sandi</label>
             <input id="password-confirmation" type="password" name="password_confirmation" required autocomplete="new-password" class="min-h-12 w-full rounded-[6px] border border-[#BEC9BF] px-3 py-3 text-sm outline-none focus:border-[#006B3F] focus:ring-2 focus:ring-[#006B3F]/20">

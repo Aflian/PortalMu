@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') — {{ config('app.name') }}</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @include('components.portal-theme')
     <style>
@@ -54,5 +55,6 @@
             </div>
         </main>
     </div>
+    @include('components.page-loader')
 </body>
 </html>

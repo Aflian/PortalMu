@@ -11,8 +11,9 @@
         <div>
             <label for="identity" class="mb-1.5 block text-xs font-bold text-[#181D19]">Email atau NBM</label>
             <input id="identity" name="identity" value="{{ old('identity') }}" required autocomplete="username" class="min-h-12 w-full rounded-[6px] border border-[#BEC9BF] bg-white px-3 py-3 text-sm text-[#181D19] outline-none focus:border-[#006B3F] focus:ring-2 focus:ring-[#006B3F]/20">
-            @error('identity') <p class="mt-1 text-sm text-[#93000A]" role="alert">{{ $message }}</p> @enderror
+            @error('identity') <p class="mt-1 text-sm font-semibold text-[#93000A]" role="alert">{{ $message }}</p> @enderror
         </div>
+        @if ($errors->has('identity'))<x-notification>{{ $errors->first('identity') }}</x-notification>@endif
         <button type="submit" class="min-h-12 w-full rounded-[6px] bg-[#006B3F] px-4 py-3 text-sm font-bold text-white hover:bg-[#004F2F]">Kirim tautan reset</button>
     </form>
 </article>

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peta AUM | {{ config('app.name') }}</title>
   <meta name="description" content="Peta lokasi Amal Usaha Muhammadiyah Bangkinang Kota yang telah diverifikasi.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   @include('components.portal-theme')
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -15,58 +17,57 @@
     .aum-marker.leaflet-div-icon { border: 0; background: transparent; }
     .aum-marker__body { display: grid; width: 38px; height: 38px; place-items: center; border: 2px solid white; border-radius: 50% 50% 50% 8px; transform: rotate(-45deg); }
     .aum-marker__body svg { width: 20px; height: 20px; transform: rotate(45deg); }
-    .aum-marker--masjid .aum-marker__body { background: #006B3F; }
-    .aum-marker--sekolah .aum-marker__body,
-    .aum-marker--lainnya .aum-marker__body { background: #0B5FA5; }
-    .aum-marker--klinik .aum-marker__body,
-    .aum-marker--sekretariat .aum-marker__body { background: #006B3F; }
-    .aum-marker--panti { color: #181D19; }
-    .aum-marker--panti .aum-marker__body { background: #D4AF37; }
-    .aum-list-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 50%; color: #fff; }
+    .aum-marker--masjid .aum-marker__body, .aum-list-icon--masjid { background: linear-gradient(135deg, #059669, #047857); }
+    .aum-marker--sekolah .aum-marker__body, .aum-list-icon--sekolah { background: linear-gradient(135deg, #0ea5e9, #1d4ed8); }
+    .aum-marker--klinik .aum-marker__body, .aum-list-icon--klinik { background: linear-gradient(135deg, #f43f5e, #be123c); }
+    .aum-marker--panti .aum-marker__body, .aum-list-icon--panti { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .aum-marker--sekretariat .aum-marker__body, .aum-list-icon--sekretariat { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .aum-marker--lainnya .aum-marker__body, .aum-list-icon--lainnya { background: linear-gradient(135deg, #14b8a6, #0f766e); }
+    .aum-list-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 14px; color: #fff; }
     .aum-list-icon svg { width: 21px; height: 21px; }
-    .aum-list-icon--masjid, .aum-list-icon--klinik, .aum-list-icon--sekretariat { background: #006B3F; }
-    .aum-list-icon--sekolah, .aum-list-icon--lainnya { background: #0B5FA5; }
-    .aum-list-icon--panti { background: #D4AF37; color: #181D19; }
-    .category-filter { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }
-    .category-filter[aria-pressed="true"] { border-color: #006B3F; background: #006B3F; color: #fff; }
-    .category-filter[aria-pressed="false"]:hover { border-color: #006B3F; background: #D5FADE; }
-    .leaflet-popup-content-wrapper { border-radius: 8px; }
+    .category-filter { border: 1px solid #a7f3d0; background: #fff; color: #065f46; transition: all 150ms ease-out; }
+    .category-filter[aria-pressed="false"]:hover { background: #d1fae5; }
+    .category-filter[aria-pressed="true"] { border-color: transparent; background: linear-gradient(90deg, #059669, #0d9488); color: #fff; box-shadow: 0 6px 14px rgb(5 150 105 / 30%); }
+    .leaflet-popup-content-wrapper { border-radius: 16px; }
     @media (max-width: 639px) { #aum-map { min-height: 390px; } }
   </style>
 </head>
-<body class="min-h-screen bg-light-surface text-light-on-surface antialiased">
+<body class="min-h-screen bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40 text-light-on-surface antialiased">
   <a href="#konten-utama" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[1000] focus:bg-white focus:px-4 focus:py-3">Lewati ke peta AUM</a>
   <x-public-header active="map" />
 
-  <main id="konten-utama" class="mx-auto max-w-7xl px-page-margin py-8 sm:px-6 lg:py-10">
-    <section aria-labelledby="map-title" class="mb-6 border-b border-light-outline-variant pb-6">
+  <main id="konten-utama" class="mx-auto max-w-7xl px-page-margin py-6 sm:px-6 lg:py-8">
+    <nav class="mb-4 flex items-center gap-2 text-sm text-slate-500" aria-label="Breadcrumb">
+      <a href="{{ route('home') }}" class="hover:text-emerald-700">Beranda</a><span aria-hidden="true">›</span><span class="font-semibold text-emerald-800">Peta AUM</span>
+    </nav>
+    <section aria-labelledby="map-title" class="mb-6 rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-700 to-teal-600 p-6 text-white shadow-xl shadow-emerald-900/20 sm:p-10">
       <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div class="max-w-3xl">
-          <p class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-muhammadiyah-green">Sistem Informasi Geografis Cabang</p>
-          <h1 id="map-title" class="mt-2 font-headline text-3xl font-bold leading-tight sm:text-4xl lg:text-[42px]">Peta Sebaran <span class="text-muhammadiyah-green">Amal Usaha Muhammadiyah</span></h1>
-          <p class="mt-3 max-w-2xl text-sm leading-6 text-light-on-surface-variant">Lokasi yang telah diverifikasi, dari masjid dan sekolah hingga layanan kesehatan. Pilih titik untuk melihat informasi dan petunjuk arah.</p>
+          <p class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">Sistem Informasi Geografis Cabang</p>
+          <h1 id="map-title" class="mt-2 font-headline text-3xl font-bold leading-tight sm:text-4xl lg:text-[42px]">Peta Sebaran <span class="text-amber-300">Amal Usaha Muhammadiyah</span></h1>
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-emerald-50">Lokasi yang telah diverifikasi, dari masjid dan sekolah hingga layanan kesehatan. Pilih titik untuk melihat informasi dan petunjuk arah.</p>
         </div>
-        <div class="min-w-40 border-l-2 border-muhammadiyah-green pl-4 sm:mb-1">
-          <p class="font-label text-label-sm font-semibold uppercase tracking-wide text-light-on-surface-variant">Lokasi terverifikasi</p>
-          <p id="aum-count" class="mt-1 font-mono text-2xl font-semibold tabular-nums text-muhammadiyah-green" aria-live="polite">Memuat…</p>
+        <div class="min-w-44 rounded-2xl bg-white/15 p-4">
+          <p class="font-label text-label-sm font-semibold uppercase tracking-wide text-emerald-100">Lokasi terverifikasi</p>
+          <p id="aum-count" class="mt-1 font-mono text-2xl font-semibold tabular-nums text-amber-200" aria-live="polite">Memuat…</p>
         </div>
       </div>
     </section>
 
-    <section aria-label="Filter lokasi AUM" class="mb-5 border-y border-light-outline-variant bg-white py-4">
+    <section aria-label="Filter lokasi AUM" class="mb-5 rounded-3xl bg-white p-4 shadow-md shadow-emerald-900/5 sm:p-5">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="min-w-0 flex-1">
           <p class="mb-2 font-label text-label-md font-semibold text-light-on-surface">Jenis AUM</p>
           <div class="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter jenis AUM">
-            <button type="button" data-category-filter="" aria-pressed="true" class="category-filter inline-flex min-h-11 shrink-0 items-center rounded-full border border-muhammadiyah-green bg-muhammadiyah-green px-4 font-label text-label-md font-semibold text-white transition-colors hover:bg-[#064E3B]">Semua jenis</button>
+            <button type="button" data-category-filter="" aria-pressed="true" class="category-filter inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-label text-label-md font-semibold">Semua jenis</button>
             @foreach ($categories as $value => $label)
-              <button type="button" data-category-filter="{{ $value }}" aria-pressed="false" class="category-filter inline-flex min-h-11 shrink-0 items-center rounded-full border border-light-outline-variant bg-light-surface px-4 font-label text-label-md font-semibold text-light-on-surface transition-colors hover:border-muhammadiyah-green hover:bg-[#D5FADE]">{{ $label }}</button>
+              <button type="button" data-category-filter="{{ $value }}" aria-pressed="false" class="category-filter inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-label text-label-md font-semibold">{{ $label }}</button>
             @endforeach
           </div>
         </div>
         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3 lg:w-64 lg:shrink-0">
           <label for="filter-kelurahan" class="shrink-0 font-label text-label-md font-semibold text-light-on-surface-variant">Kelurahan</label>
-          <select id="filter-kelurahan" class="min-h-11 w-full rounded-sm border border-light-outline bg-light-surface px-3 text-sm">
+          <select id="filter-kelurahan" class="min-h-11 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm">
             <option value="">Semua kelurahan</option>
             @foreach ($kelurahans as $kelurahan)
               <option value="{{ $kelurahan }}">{{ $kelurahan }}</option>
@@ -75,26 +76,27 @@
         </div>
       </div>
       <div class="mt-3 flex min-h-11 items-center gap-3 border-t border-light-outline-variant pt-3">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
         <span id="map-status" class="text-sm text-light-on-surface-variant" role="status" aria-live="polite">Memuat lokasi terverifikasi…</span>
         <button id="retry-load" type="button" class="hidden min-h-11 px-3 text-sm font-semibold text-muhammadiyah-green underline hover:text-[#064E3B]" aria-label="Coba muat lokasi lagi">Coba lagi</button>
       </div>
     </section>
 
     <section class="grid items-stretch gap-5 lg:grid-cols-12" aria-label="Daftar lokasi dan peta">
-      <div class="flex max-h-[640px] min-h-72 flex-col overflow-hidden rounded-md border border-light-outline-variant bg-white lg:col-span-4">
-        <div class="flex items-center justify-between border-b border-light-outline-variant bg-[#F1F5EE] px-4 py-3.5">
+      <div class="flex max-h-[640px] min-h-72 flex-col overflow-hidden rounded-3xl bg-white shadow-lg shadow-emerald-900/10 lg:col-span-4">
+        <div class="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-teal-600 px-5 py-4 text-white">
           <div>
             <h2 class="font-title text-title-sm font-bold">Daftar lokasi</h2>
-            <p class="mt-0.5 font-body text-xs text-light-on-surface-variant">Pilih lokasi untuk melihat detail</p>
+            <p class="mt-0.5 font-body text-xs text-emerald-100">Pilih lokasi untuk melihat detail</p>
           </div>
-          <span class="font-mono text-xs text-light-on-surface-variant" aria-hidden="true">AUM</span>
+          <span class="rounded-full bg-white/20 px-3 py-1 font-mono text-xs" aria-hidden="true">AUM</span>
         </div>
-        <div id="aum-list" class="flex-1 overflow-y-auto divide-y divide-light-outline-variant" aria-label="Daftar lokasi AUM">
+        <div id="aum-list" class="flex-1 overflow-y-auto space-y-2 p-3" aria-label="Daftar lokasi AUM">
           <p class="p-5 text-sm text-light-on-surface-variant">Memuat data lokasi…</p>
         </div>
       </div>
-      <div class="relative overflow-hidden rounded-md border border-light-outline-variant bg-[#EBEFE9] lg:col-span-8">
-        <div class="pointer-events-none absolute right-3 top-3 z-[500] rounded-sm border border-light-outline-variant bg-white/95 px-3 py-2 font-label text-label-sm font-semibold text-light-on-surface">Bangkinang Kota</div>
+      <div class="relative overflow-hidden rounded-3xl border-4 border-white bg-emerald-100 shadow-lg shadow-emerald-900/10 lg:col-span-8">
+        <div class="pointer-events-none absolute right-3 top-3 z-[500] rounded-full bg-white/95 px-4 py-2 font-label text-label-sm font-semibold text-emerald-800 shadow-md">Bangkinang Kota</div>
         <div id="aum-map" role="region" aria-label="Peta interaktif lokasi Amal Usaha Muhammadiyah"></div>
       </div>
     </section>
@@ -104,23 +106,23 @@
 
   <x-public-footer />
 
-  <dialog id="aum-info" aria-labelledby="dialog-title" class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-md border border-light-outline-variant bg-white p-0 text-light-on-surface backdrop:bg-slate-950/50">
-    <div class="flex items-start justify-between gap-4 border-b border-light-outline-variant p-5">
+  <dialog id="aum-info" aria-labelledby="dialog-title" class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border-0 bg-white p-0 shadow-2xl text-light-on-surface backdrop:bg-slate-950/50">
+    <div class="flex items-start justify-between gap-4 bg-gradient-to-r from-emerald-50 to-amber-50 p-5">
       <div>
         <p id="dialog-category" class="font-mono text-xs font-semibold uppercase tracking-wide text-muhammadiyah-green"></p>
         <h2 id="dialog-title" class="mt-1 font-display text-2xl font-bold leading-tight"></h2>
       </div>
-      <button id="dialog-close" type="button" class="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-sm text-2xl leading-none hover:bg-light-surface" aria-label="Tutup informasi lokasi">×</button>
+      <button id="dialog-close" type="button" class="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full bg-white text-2xl leading-none shadow-sm hover:bg-emerald-100" aria-label="Tutup informasi lokasi">×</button>
     </div>
     <div class="p-5">
-      <img id="dialog-photo" class="mb-4 hidden aspect-[16/9] w-full rounded-sm object-cover" width="640" height="360" alt="">
+      <img id="dialog-photo" class="mb-4 hidden aspect-[16/9] w-full rounded-2xl object-cover" width="640" height="360" alt="">
       <dl class="space-y-3 text-sm">
         <div><dt class="font-semibold">Alamat</dt><dd id="dialog-address" class="mt-0.5 text-light-on-surface-variant"></dd></div>
         <div><dt class="font-semibold">Kelurahan</dt><dd id="dialog-kelurahan" class="mt-0.5 text-light-on-surface-variant"></dd></div>
         <div id="dialog-description-row" class="hidden"><dt class="font-semibold">Informasi</dt><dd id="dialog-description" class="mt-0.5 whitespace-pre-line text-light-on-surface-variant"></dd></div>
         <div id="dialog-phone-row" class="hidden"><dt class="font-semibold">Kontak</dt><dd><a id="dialog-phone" class="mt-0.5 inline-flex min-h-11 items-center text-muhammadiyah-green underline" rel="nofollow"></a></dd></div>
       </dl>
-      <a id="dialog-directions" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-muhammadiyah-green px-4 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]">Buka rute Google Maps</a>
+      <a id="dialog-directions" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-semibold text-white shadow hover:brightness-110">Buka rute Google Maps</a>
     </div>
   </dialog>
 
@@ -150,6 +152,7 @@
       const dialog = document.getElementById('aum-info');
       const geojsonUrl = @json(route('public.map.geojson', [], false));
       let previousFocus = null;
+      let latestRequest = 0;
 
       const markerIcons = {
         masjid: '<path d="M3 19h18M5 19v-7l7-5 7 5v7M9 19v-5h6v5M12 3v4M9 5l3-2 3 2"/>',
@@ -245,7 +248,7 @@
           const properties = feature.properties;
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = 'flex min-h-24 w-full items-start gap-3.5 px-4 py-4 text-left hover:bg-light-surface focus-visible:bg-light-surface';
+          button.className = 'flex min-h-24 w-full items-start gap-3.5 rounded-2xl border border-slate-100 p-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-md focus-visible:bg-emerald-50';
           button.setAttribute('aria-label', `Lihat ${properties.name}, ${properties.category_label}`);
 
           const icon = document.createElement('span');
@@ -275,6 +278,7 @@
       }
 
       async function loadLocations() {
+        const requestId = ++latestRequest;
         status.textContent = 'Memuat lokasi terverifikasi…';
         count.textContent = 'Memuat lokasi…';
         retryButton.classList.add('hidden');
@@ -291,6 +295,7 @@
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const data = await response.json();
+          if (requestId !== latestRequest) return;
           const features = Array.isArray(data.features) ? data.features : [];
 
           renderList(features);
@@ -310,6 +315,7 @@
           status.textContent = features.length ? `${features.length} lokasi terverifikasi ditampilkan.` : 'Tidak ada lokasi terverifikasi untuk filter ini.';
           count.textContent = `${features.length} lokasi`;
         } catch (error) {
+          if (requestId !== latestRequest) return;
           clearList('Data lokasi gagal dimuat. Periksa koneksi lalu coba lagi.');
           status.textContent = 'Peta tidak dapat memuat data lokasi.';
           count.textContent = 'Data tidak tersedia';
@@ -334,5 +340,6 @@
       loadLocations();
     })();
   </script>
+    @include('components.page-loader')
 </body>
 </html>

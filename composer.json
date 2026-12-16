@@ -48,7 +48,7 @@
             "@php artisan migrate --force"
         ],
         "dev": [
-            "@php artisan serve"
+            "PHP_CLI_SERVER_WORKERS=8 php artisan serve"
         ],
         "lint": [
             "pint --parallel"
