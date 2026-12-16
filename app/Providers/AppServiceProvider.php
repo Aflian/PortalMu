@@ -3,12 +3,12 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,7 +30,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn ($request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('register', fn ($request) => Limit::perHour(5)->by($request->ip()));
         RateLimiter::for('reset-password', fn ($request) => Limit::perHour(5)->by($request->ip()));
+
+         if ($this->app->environment('production')) {
+        \URL::forceScheme('https');
     }
+    }   
+
+
 
     /**
      * Configure default behaviors for production-ready applications.
