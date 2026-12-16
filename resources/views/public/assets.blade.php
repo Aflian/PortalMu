@@ -16,8 +16,10 @@
         .font-mono { font-family: "Source Code Pro", monospace; }
         a:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
     </style>
+    @include('components.gtm-head')
 </head>
 <body class="min-h-screen">
+    @include('components.gtm-body')
     <x-public-header active="assets" />
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">

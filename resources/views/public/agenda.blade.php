@@ -15,8 +15,10 @@
         .font-display { font-family: "Playfair Display", serif; }
         a:focus-visible, button:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
     </style>
+    @include('components.gtm-head')
 </head>
 <body class="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40">
+    @include('components.gtm-body')
     @php
         $calendarStart = $calendarMonth->copy()->startOfWeek(\Illuminate\Support\Carbon::MONDAY);
         $calendarEnd = $calendarMonth->copy()->endOfMonth()->endOfWeek(\Illuminate\Support\Carbon::MONDAY);

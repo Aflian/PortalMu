@@ -31,8 +31,10 @@
     .leaflet-popup-content-wrapper { border-radius: 16px; }
     @media (max-width: 639px) { #aum-map { min-height: 390px; } }
   </style>
+  @include('components.gtm-head')
 </head>
 <body class="min-h-screen bg-gradient-to-b from-emerald-50 via-slate-50 to-amber-50/40 text-light-on-surface antialiased">
+  @include('components.gtm-body')
   <a href="#konten-utama" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[1000] focus:bg-white focus:px-4 focus:py-3">Lewati ke peta AUM</a>
   <x-public-header active="map" />
 

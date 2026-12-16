@@ -14,8 +14,10 @@
         .auth-aside { display: none; }
         @media (min-width: 1024px) { .auth-aside { display: flex; flex-direction: column; justify-content: space-between; } }
     </style>
+    @include('components.gtm-head')
 </head>
 <body class="min-h-screen">
+    @include('components.gtm-body')
     <div class="grid min-h-screen lg:grid-cols-[5fr_4fr] xl:grid-cols-[3fr_2fr]">
         <section class="auth-aside relative overflow-hidden bg-[#064E3B] p-10 text-white" aria-hidden="true">
             <div class="absolute inset-0"><img src="{{ asset('images/template/template-1.jpg') }}" alt="" class="size-full object-cover opacity-15" width="1200" height="800" loading="eager"></div>

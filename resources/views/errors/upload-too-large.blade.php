@@ -7,8 +7,10 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @include('components.portal-theme')
+    @include('components.gtm-head')
 </head>
 <body class="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
+    @include('components.gtm-body')
     <div class="w-full max-w-md">
         <x-notification type="error">
             Berkas yang Anda unggah <strong>terlalu besar</strong> atau tidak sesuai kriteria.

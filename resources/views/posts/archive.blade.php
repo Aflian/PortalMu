@@ -17,8 +17,10 @@
         a:focus-visible, button:focus-visible { outline: 2px solid #006B3F; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
     </style>
+    @include('components.gtm-head')
 </head>
 <body class="min-h-screen bg-[#F6FBF4] text-[#181D19]">
+    @include('components.gtm-body')
     <x-public-header active="home" />
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <header class="border-b border-[#BEC9BF] pb-5">

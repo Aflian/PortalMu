@@ -38,8 +38,10 @@
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
     </style>
     @stack('head')
+    @include('components.gtm-head')
 </head>
 <body class="min-h-screen bg-[#F4F6F8] text-[#1B2733]">
+    @include('components.gtm-body')
     <div class="lg:grid lg:grid-cols-[288px_minmax(0,1fr)]">
         <aside class="border-b border-[#BEC9BF]/20 bg-[#0F172A] text-[#F8FAFC] lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
 

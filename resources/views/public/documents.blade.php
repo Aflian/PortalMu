@@ -22,8 +22,10 @@
         }
         @keyframes reveal { to { opacity: 1; transform: none; } }
     </style>
+    @include('components.gtm-head')
 </head>
 <body class="min-h-screen">
+    @include('components.gtm-body')
     <x-public-header active="documents" />
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">

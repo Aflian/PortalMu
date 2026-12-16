@@ -122,8 +122,10 @@
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
     }
   </style>
+  @include('components.gtm-head')
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
+  @include('components.gtm-body')
   <a href="#isi-artikel" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-muhammadiyah-green focus:px-4 focus:py-2 focus:font-label focus:text-label-md focus:text-on-muhammadiyah-green">Lewati ke isi artikel</a>
 
   <div class="flex min-h-screen flex-col">
